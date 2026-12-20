@@ -754,6 +754,7 @@ body {
 .plant-inspector-meta {
   display: flex;
   justify-content: space-between;
+  gap: 12px;
   font-size: 0.82rem;
   color: var(--accent-blue);
   margin-bottom: 4px;
@@ -1757,12 +1758,17 @@ body {
   }
 
   .geo-top-left {
-    max-width: calc(100% - 340px);
+    max-width: calc(100% - 390px);
+  }
+
+  .geo-camera-controls {
+    flex-shrink: 0;
+    flex-wrap: nowrap;
   }
 
   .geo-hover-pill,
   .plant-inspector {
-    top: 108px;
+    top: 158px;
     left: 24px;
   }
 
