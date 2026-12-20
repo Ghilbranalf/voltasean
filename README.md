@@ -1,11 +1,11 @@
-# Atlas Kelistrikan ASEAN (2015-2024): Dashboard Transisi Energi & Bauran Kelistrikan
+# VoltAtlas: Atlas Kelistrikan ASEAN (2015-2024)
 
 Aplikasi dashboard visualisasi data interaktif berbasis web menggunakan **HTML, CSS, JavaScript, dan Chart.js 4** untuk menganalisis perkembangan pembangkitan listrik, porsi energi terbarukan, bauran sumber pembangkit, serta intensitas karbon pada 10 negara ASEAN periode **2015-2024**.
 
 ## Link Deployment & Repository
 
-- **URL Aplikasi (Vercel):** [https://visdat-energi-indonesia.vercel.app](https://visdat-energi-indonesia.vercel.app)
-- **Repository GitHub:** [https://github.com/Ghilbranalf/visdat-energi-indonesia](https://github.com/Ghilbranalf/visdat-energi-indonesia)
+- **URL Aplikasi (Vercel):** [https://voltatlas-navy.vercel.app](https://voltatlas-navy.vercel.app)
+- **Repository GitHub:** [https://github.com/Ghilbranalf/voltatlas](https://github.com/Ghilbranalf/voltatlas)
 
 ## Tujuan Dashboard
 
@@ -76,7 +76,7 @@ Dashboard menyediakan filter global (**Negara Fokus** dan **Tahun Analisis**) ya
 - **Aksesibilitas:** Kontras warna memenuhi WCAG AA, navigasi penuh via keyboard (`Tab`, `Enter`, `Escape`), dan target sentuh minimal 44x44px untuk perangkat mobile.
 
 ```text
-visdat-energi-indonesia/
+voltatlas/
 ├── index.html
 ├── css/
 │   └── styles.css
