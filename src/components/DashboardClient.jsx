@@ -130,7 +130,7 @@ export default function DashboardClient() {
         Lewati ke konten utama
       </a>
 
-      <Navbar />
+      <Navbar ready={!loading && !errorMsg && rows.length > 0} />
 
       <main id="konten-utama">
         {loading && (

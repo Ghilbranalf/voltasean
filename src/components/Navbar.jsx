@@ -11,7 +11,7 @@ const NAV_ITEMS = [
   { id: "data-tabel", href: "#data-tabel", label: "Data" }
 ];
 
-export default function Navbar() {
+export default function Navbar({ ready = false }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeId, setActiveId] = useState("peta");
   const toggleRef = useRef(null);
@@ -27,9 +27,9 @@ export default function Navbar() {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [menuOpen]);
 
-  // Active section scroll-spy using IntersectionObserver (GPU-safe, zero scroll listener)
+  // Active section scroll-spy using IntersectionObserver once dashboard sections mount
   useEffect(() => {
-    if (typeof IntersectionObserver === "undefined") return;
+    if (!ready || typeof IntersectionObserver === "undefined") return;
     const sections = NAV_ITEMS.map((item) => document.getElementById(item.id)).filter(Boolean);
     if (sections.length === 0) return;
 
@@ -42,12 +42,12 @@ export default function Navbar() {
           setActiveId(visible[0].target.id);
         }
       },
-      { threshold: [0.18, 0.4, 0.65], rootMargin: "-90px 0px -35% 0px" }
+      { threshold: [0.15, 0.35, 0.6], rootMargin: "-90px 0px -35% 0px" }
     );
 
     sections.forEach((sec) => observer.observe(sec));
     return () => observer.disconnect();
-  }, []);
+  }, [ready]);
 
   return (
     <header className="topbar" id="atas">
