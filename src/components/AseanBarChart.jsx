@@ -128,17 +128,20 @@ export default function AseanBarChart({
             Peringkat ASEAN ({selectedYear})
           </h2>
           {top && focus && (
-            <div className="compact-stats mono">
-              <span className="stat-pill">
-                #1 {countryLabel(top.country)}: {formatNum(top[barMetric], metricInfo.decimals)}
+            <p className="panel-submeta mono">
+              <span>
+                #1 {countryLabel(top.country)} {formatNum(top[barMetric], metricInfo.decimals)}
                 {metricInfo.unit}
               </span>
-              <span className="stat-pill text-clean">
-                #{focusRank} {countryLabel(focus.country)}:{" "}
+              <span className="meta-sep" aria-hidden="true">
+                /
+              </span>
+              <span className="text-clean">
+                #{focusRank} {countryLabel(focus.country)}{" "}
                 {formatNum(focus[barMetric], metricInfo.decimals)}
                 {metricInfo.unit}
               </span>
-            </div>
+            </p>
           )}
         </div>
 

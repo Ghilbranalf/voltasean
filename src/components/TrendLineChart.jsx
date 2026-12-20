@@ -213,45 +213,48 @@ export default function TrendLineChart({
           <h2 id="heading-line" className="panel-title">
             Tren 2015-2024: {label}
           </h2>
-          <div className="compact-stats mono">
+          <p className="panel-submeta mono">
             {lineMode === "generation" ? (
-              <span className="stat-pill text-clean">
+              <span className="text-clean">
                 Terbarukan 10 thn: {renDelta >= 0 ? "+" : ""}
                 {formatNum(renDelta, 1)} TWh
               </span>
             ) : (
-              <span className="stat-pill">
+              <span>
                 Karbon 10 thn: {ciDelta >= 0 ? "+" : ""}
                 {formatNum(ciDelta, 1)} gCO2/kWh
               </span>
             )}
-          </div>
+          </p>
         </div>
 
-        <div className="segmented-control" role="group" aria-label="Pilih metrik grafik garis">
+        <div className="trend-controls">
+          <div className="segmented-control" role="group" aria-label="Pilih metrik grafik garis">
+            <button
+              type="button"
+              className={`seg-btn${lineMode === "generation" ? " is-active" : ""}`}
+              aria-pressed={lineMode === "generation"}
+              onClick={() => onChangeMode("generation")}
+            >
+              Fosil vs. Terbarukan
+            </button>
+            <button
+              type="button"
+              className={`seg-btn${lineMode === "carbon" ? " is-active" : ""}`}
+              aria-pressed={lineMode === "carbon"}
+              onClick={() => onChangeMode("carbon")}
+            >
+              Intensitas Karbon
+            </button>
+          </div>
           <button
             type="button"
-            className={`seg-btn${lineMode === "generation" ? " is-active" : ""}`}
-            aria-pressed={lineMode === "generation"}
-            onClick={() => onChangeMode("generation")}
-          >
-            Fosil vs. Terbarukan
-          </button>
-          <button
-            type="button"
-            className={`seg-btn${lineMode === "carbon" ? " is-active" : ""}`}
-            aria-pressed={lineMode === "carbon"}
-            onClick={() => onChangeMode("carbon")}
-          >
-            Intensitas Karbon
-          </button>
-          <button
-            type="button"
-            className={`seg-btn seg-btn-outline${compareAvg ? " is-active" : ""}`}
+            className={`toggle-text-btn${compareAvg ? " is-active" : ""}`}
             aria-pressed={compareAvg}
             onClick={onToggleCompare}
           >
-            vs. Rata-rata ASEAN
+            <span className="toggle-check" aria-hidden="true" />
+            <span>vs. Rata-rata ASEAN</span>
           </button>
         </div>
       </div>

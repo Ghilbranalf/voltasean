@@ -555,13 +555,16 @@ export default function AseanGeoMap({
             <h1 id="heading-geo" className="geo-main-title">
               Peta Energi ASEAN
             </h1>
-            <span className="geo-year-pill mono">{selectedYear}</span>
+            <span className="geo-year-text mono">{selectedYear}</span>
+            <span className="meta-sep" aria-hidden="true">
+              /
+            </span>
             <span
               className="geo-coord-live mono"
               id="live-lat-lon"
               aria-label="Koordinat garis lintang dan bujur"
             >
-              LAT {formatCoord(cursorCoords.lat, "N", "S", 3)} | LON{" "}
+              LAT {formatCoord(cursorCoords.lat, "N", "S", 3)} · LON{" "}
               {formatCoord(cursorCoords.lon, "E", "W", 3)}
             </span>
           </div>
@@ -1134,10 +1137,13 @@ export default function AseanGeoMap({
             </div>
           </div>
 
-          <div className="rank-pills mono">
-            <span className="data-chip">#{genRank} Skala</span>
-            <span className="data-chip data-chip-accent">#{renRank} Hijau</span>
-          </div>
+          <p className="rank-inline mono">
+            <span>#{genRank} Skala</span>
+            <span className="meta-sep" aria-hidden="true">
+              /
+            </span>
+            <span className="text-clean">#{renRank} Hijau</span>
+          </p>
         </div>
 
         <p className={`yoy-tag mono${yoyPositive ? " is-up" : " is-down"}`}>{yoyLabel}</p>

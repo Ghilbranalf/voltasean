@@ -51,74 +51,69 @@ export default function Navbar({ ready = false }) {
 
   return (
     <header className="topbar" id="atas">
-      <div className="container">
-        <div className="topbar-pill">
-          <div className="brand-group">
-            <a href="#peta" className="brand-title" onClick={() => setActiveId("peta")}>
-              VoltASEAN
-            </a>
-            <span className="brand-period">2015-2024</span>
-          </div>
-
-          <button
-            ref={toggleRef}
-            type="button"
-            className={`menu-toggle${menuOpen ? " is-open" : ""}`}
-            id="menu-toggle"
-            aria-expanded={menuOpen}
-            aria-controls="nav-utama"
-            aria-label={menuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
-            onClick={() => setMenuOpen((prev) => !prev)}
-          >
-            <span className="hamburger-box" aria-hidden="true">
-              <span className="hamburger-line line-top" />
-              <span className="hamburger-line line-mid" />
-              <span className="hamburger-line line-bot" />
-            </span>
-            <span>{menuOpen ? "Tutup" : "Menu"}</span>
-          </button>
-
-          <nav
-            className={`main-nav${menuOpen ? " is-open" : ""}`}
-            id="nav-utama"
-            aria-label="Navigasi bagian dashboard"
-          >
-            {NAV_ITEMS.map((item, idx) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className={`nav-link${activeId === item.id ? " is-current" : ""}`}
-                aria-current={activeId === item.id ? "location" : undefined}
-                style={menuOpen ? { transitionDelay: `${idx * 40}ms` } : undefined}
-                onClick={() => {
-                  setActiveId(item.id);
-                  setMenuOpen(false);
-                }}
-              >
-                {item.label}
-              </a>
-            ))}
-          </nav>
-
-          <a
-            href={CSV_URL}
-            download="asean-energy-2015-2024.csv"
-            className="btn-primary btn-island nav-cta"
-          >
-            <span>Unduh CSV</span>
-            <span className="btn-icon-well" aria-hidden="true">
-              <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
-                <path
-                  d="M7 2.25V9.25M7 9.25L4 6.25M7 9.25L10 6.25M2.5 11.75H11.5"
-                  stroke="currentColor"
-                  strokeWidth="1.65"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </span>
+      <div className="container topbar-inner">
+        <div className="brand-group">
+          <a href="#peta" className="brand-title" onClick={() => setActiveId("peta")}>
+            VoltASEAN
           </a>
+          <span className="brand-period mono">2015-2024</span>
         </div>
+
+        <button
+          ref={toggleRef}
+          type="button"
+          className={`menu-toggle${menuOpen ? " is-open" : ""}`}
+          id="menu-toggle"
+          aria-expanded={menuOpen}
+          aria-controls="nav-utama"
+          aria-label={menuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
+          onClick={() => setMenuOpen((prev) => !prev)}
+        >
+          <span className="hamburger-box" aria-hidden="true">
+            <span className="hamburger-line line-top" />
+            <span className="hamburger-line line-mid" />
+            <span className="hamburger-line line-bot" />
+          </span>
+          <span>{menuOpen ? "Tutup" : "Menu"}</span>
+        </button>
+
+        <nav
+          className={`main-nav${menuOpen ? " is-open" : ""}`}
+          id="nav-utama"
+          aria-label="Navigasi bagian dashboard"
+        >
+          {NAV_ITEMS.map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              className={`nav-link${activeId === item.id ? " is-current" : ""}`}
+              aria-current={activeId === item.id ? "location" : undefined}
+              onClick={() => {
+                setActiveId(item.id);
+                setMenuOpen(false);
+              }}
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
+
+        <a
+          href={CSV_URL}
+          download="asean-energy-2015-2024.csv"
+          className="btn-primary nav-cta"
+        >
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+            <path
+              d="M7 2.25V9.25M7 9.25L4 6.25M7 9.25L10 6.25M2.5 11.75H11.5"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <span>Unduh CSV</span>
+        </a>
       </div>
     </header>
   );

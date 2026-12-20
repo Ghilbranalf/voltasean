@@ -100,11 +100,9 @@ export default function MixPieChart({ rows, selectedCountry, selectedYear }) {
             Bauran Sumber: {label} ({selectedYear})
           </h2>
           {dominant && total > 0 && (
-            <div className="compact-stats mono">
-              <span className="stat-pill text-clean">
-                Dominan: {dominant.label} ({formatNum((dominant.value / total) * 100, 1)}%)
-              </span>
-            </div>
+            <p className="panel-submeta mono text-clean">
+              Dominan: {dominant.label} ({formatNum((dominant.value / total) * 100, 1)}%)
+            </p>
           )}
         </div>
       </div>
