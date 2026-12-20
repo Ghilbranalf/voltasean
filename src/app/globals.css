@@ -1048,6 +1048,56 @@ h3 {
   opacity: 1;
 }
 
+/* Google-Maps-style Admin-1 Province / Region Polygons & Progressive Labels */
+.geo-admin1 {
+  fill: transparent;
+  stroke: rgba(200, 236, 255, 0.44);
+  stroke-linejoin: round;
+  cursor: pointer;
+  transition: fill 180ms var(--ease-spring), stroke 180ms var(--ease-spring);
+}
+
+.geo-admin1:hover,
+.geo-admin1.is-hovered {
+  fill: rgba(92, 210, 255, 0.12);
+  stroke: var(--text-pure);
+}
+
+.geo-region-label {
+  fill: rgba(214, 238, 255, 0.88);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  paint-order: stroke;
+  stroke: var(--bg-canvas);
+}
+
+.geo-region-label.is-hovered {
+  fill: var(--text-pure);
+}
+
+.geo-city-dot {
+  fill: var(--text-primary);
+  stroke: var(--bg-canvas);
+  stroke-width: 0.8;
+}
+
+.geo-city-dot.is-capital {
+  fill: var(--accent-blue);
+}
+
+.geo-city-label {
+  fill: rgba(235, 246, 255, 0.92);
+  font-weight: 500;
+  paint-order: stroke;
+  stroke: var(--bg-canvas);
+}
+
+.geo-city-label.is-capital {
+  fill: var(--text-pure);
+  font-weight: 700;
+}
+
 /* GIS Convex Hull Zone Polygon enclosing active country's power-plant points */
 .zone-polygon-group {
   cursor: pointer;

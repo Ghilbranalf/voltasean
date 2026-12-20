@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  ADMIN1_URL,
+  CITIES_URL,
   DATA_URL,
   GEO_URL,
   PLANTS_URL,
@@ -20,6 +22,8 @@ import RevealSection from "./RevealSection";
 export default function DashboardClient() {
   const [rows, setRows] = useState([]);
   const [geoData, setGeoData] = useState(null);
+  const [admin1Data, setAdmin1Data] = useState(null);
+  const [cities, setCities] = useState([]);
   const [plants, setPlants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
@@ -60,6 +64,17 @@ export default function DashboardClient() {
       setRows(data);
       setGeoData(geo);
       setPlants(Array.isArray(plantList) ? plantList : []);
+
+      // Load detailed ADM1 province boundaries and city labels without blocking first paint
+      Promise.all([
+        fetch(ADMIN1_URL).then((r) => (r.ok ? r.json() : null)),
+        fetch(CITIES_URL).then((r) => (r.ok ? r.json() : []))
+      ])
+        .then(([adm1, cityList]) => {
+          if (adm1) setAdmin1Data(adm1);
+          if (Array.isArray(cityList)) setCities(cityList);
+        })
+        .catch(() => {});
     } catch (err) {
       setErrorMsg(`Gagal memuat data (${err.message}). Coba muat ulang.`);
     } finally {
@@ -182,6 +197,8 @@ export default function DashboardClient() {
           <div id="dashboard-body">
             <AseanGeoMap
               geoData={geoData}
+              admin1Data={admin1Data}
+              cities={cities}
               plants={plants}
               rows={rows}
               selectedCountry={selectedCountry}

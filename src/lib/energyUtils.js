@@ -1,5 +1,7 @@
 export const DATA_URL = "/data/asean-energy-2015-2024.json";
 export const GEO_URL = "/data/asean-geo.json";
+export const ADMIN1_URL = "/data/asean-admin1.json";
+export const CITIES_URL = "/data/asean-cities.json";
 export const PLANTS_URL = "/data/asean-power-plants.json";
 export const CSV_URL = "/data/asean-energy-2015-2024.csv";
 export const DEFAULT_COUNTRY = "Indonesia";

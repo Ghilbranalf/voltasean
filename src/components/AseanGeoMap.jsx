@@ -28,6 +28,8 @@ const MAX_ZOOM = 28;
 
 export default function AseanGeoMap({
   geoData,
+  admin1Data,
+  cities = [],
   plants,
   rows,
   selectedCountry,
@@ -48,7 +50,9 @@ export default function AseanGeoMap({
   const layerMenuRef = useRef(null);
 
   const [hoveredCountry, setHoveredCountry] = useState(null);
+  const [hoveredRegion, setHoveredRegion] = useState(null);
   const [showCountryPolygons, setShowCountryPolygons] = useState(true);
+  const [showAdmin1, setShowAdmin1] = useState(true);
   const [showZonePolygon, setShowZonePolygon] = useState(true);
   const [showBubbles, setShowBubbles] = useState(false);
   const [showTowers, setShowTowers] = useState(true);
@@ -125,6 +129,82 @@ export default function AseanGeoMap({
       }
     };
   }, [geoData]);
+
+  // Precompute ADM1 province/state polygon paths & label anchor points once per projection
+  const admin1Features = useMemo(() => {
+    if (!admin1Data?.features || !pathGen || !projection) return [];
+    return admin1Data.features
+      .map((f, idx) => {
+        const d = pathGen(f);
+        if (!d) return null;
+        const pt =
+          f.properties.lon !== null && f.properties.lat !== null
+            ? projection([f.properties.lon, f.properties.lat])
+            : pathGen.centroid(f);
+        if (!pt || Number.isNaN(pt[0]) || Number.isNaN(pt[1])) return null;
+        return {
+          id: `${f.properties.country}-${f.properties.name}-${idx}`,
+          name: f.properties.name,
+          country: f.properties.country,
+          area: f.properties.area || 0,
+          d,
+          cx: pt[0],
+          cy: pt[1],
+          feature: f
+        };
+      })
+      .filter(Boolean);
+  }, [admin1Data, pathGen, projection]);
+
+  // Visible ADM1 regions when zoomed in (Google-Maps-style progressive detail)
+  const visibleAdmin1 = useMemo(() => {
+    if (!showAdmin1 || camera.k < 1.45) return [];
+    if (focusedView) {
+      return admin1Features.filter((r) => r.country === selectedCountry);
+    }
+    return admin1Features;
+  }, [showAdmin1, camera.k, focusedView, admin1Features, selectedCountry]);
+
+  // Progressive city labels as user zooms deeper (capitals -> major -> regional towns)
+  const visibleCities = useMemo(() => {
+    if (!showAdmin1 || !projection || camera.k < 2.4 || cities.length === 0) return [];
+    const pool = focusedView ? cities.filter((c) => c.country === selectedCountry) : cities;
+    return pool
+      .filter((c) => {
+        if (camera.k >= 7.5) return true;
+        if (camera.k >= 4.5) return c.isCapital || c.pop >= 250000;
+        return c.isCapital || c.pop >= 700000;
+      })
+      .map((c) => {
+        const pt = projection([c.lon, c.lat]);
+        if (!pt) return null;
+        return { ...c, x: pt[0], y: pt[1] };
+      })
+      .filter(Boolean);
+  }, [showAdmin1, projection, camera.k, cities, focusedView, selectedCountry]);
+
+  // Zoom smoothly into a clicked province/region polygon
+  const zoomToRegion = useCallback(
+    (region) => {
+      if (!pathGen || !region?.feature) return;
+      const [[x0, y0], [x1, y1]] = pathGen.bounds(region.feature);
+      const bw = Math.max(2, x1 - x0);
+      const bh = Math.max(2, y1 - y0);
+      const cx = (x0 + x1) / 2;
+      const cy = (y0 + y1) / 2;
+      const targetCenterX = MAP_WIDTH * 0.4;
+      const targetCenterY = MAP_HEIGHT * 0.5;
+      const fitK = Math.min((MAP_WIDTH * 0.44) / bw, (MAP_HEIGHT * 0.56) / bh);
+      const k = Math.max(3.6, Math.min(14, fitK));
+      setCamera({
+        k,
+        x: targetCenterX - cx * k,
+        y: targetCenterY - cy * k
+      });
+      setFocusedView(true);
+    },
+    [pathGen]
+  );
 
   // Choose adaptive graticule resolution based on zoom level
   const activeGraticule = useMemo(() => {
@@ -571,6 +651,7 @@ export default function AseanGeoMap({
 
   const activeLayerCount = [
     showCountryPolygons,
+    showAdmin1,
     showZonePolygon,
     showTowers,
     showGrid,
@@ -650,6 +731,17 @@ export default function AseanGeoMap({
                     onClick={() => setShowCountryPolygons((prev) => !prev)}
                   >
                     <span>Poligon Negara (Choropleth)</span>
+                    <span className="layer-switch" aria-hidden="true" />
+                  </button>
+
+                  <button
+                    type="button"
+                    id="btn-toggle-admin1"
+                    className={`layer-option${showAdmin1 ? " is-on" : ""}`}
+                    aria-pressed={showAdmin1}
+                    onClick={() => setShowAdmin1((prev) => !prev)}
+                  >
+                    <span>Batas &amp; Nama Daerah</span>
                     <span className="layer-switch" aria-hidden="true" />
                   </button>
 
@@ -832,6 +924,40 @@ export default function AseanGeoMap({
                   />
                 );
               })}
+
+              {/* Progressive Admin-1 Province/Region Boundary Polygons (Google-Maps style on zoom) */}
+              {visibleAdmin1.length > 0 && (
+                <g className="admin1-layer">
+                  {visibleAdmin1.map((reg) => {
+                    const isHov = hoveredRegion?.id === reg.id;
+                    return (
+                      <path
+                        key={reg.id}
+                        d={reg.d}
+                        className={`geo-admin1${isHov ? " is-hovered" : ""}`}
+                        style={{
+                          strokeWidth: (isHov ? 1.5 : 0.85) * strokeInv,
+                          strokeDasharray:
+                            camera.k < 3.5 ? `${2.5 * strokeInv} ${1.8 * strokeInv}` : "none"
+                        }}
+                        onMouseEnter={() => {
+                          setHoveredRegion(reg);
+                          setHoveredCountry(reg.country);
+                        }}
+                        onMouseLeave={() => setHoveredRegion(null)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (dragRef.current?.moved) return;
+                          if (reg.country !== selectedCountry) {
+                            onSelectCountry(reg.country);
+                          }
+                          zoomToRegion(reg);
+                        }}
+                      />
+                    );
+                  })}
+                </g>
+              )}
 
               {/* GIS Convex Hull Zone Polygon enclosing active country's power plant points */}
               {zonePolygon && (
@@ -1069,9 +1195,62 @@ export default function AseanGeoMap({
                   );
                 })}
 
-              {/* Country names (hide large country name when deeply zoomed in so tower labels stay unobstructed) */}
+              {/* Progressive Province / Region Names & Major Cities (appear cleanly as zoom increases) */}
+              {visibleAdmin1.length > 0 && camera.k >= 1.55 && (
+                <g className="admin1-labels" pointerEvents="none">
+                  {visibleAdmin1
+                    .filter((reg) => {
+                      if (camera.k >= 3.2) return true;
+                      if (camera.k >= 2.2) return reg.area >= 0.45;
+                      return reg.area >= 1.8;
+                    })
+                    .map((reg) => (
+                      <text
+                        key={`reg-lbl-${reg.id}`}
+                        x={reg.cx}
+                        y={reg.cy}
+                        textAnchor="middle"
+                        className={`geo-region-label${hoveredRegion?.id === reg.id ? " is-hovered" : ""}`}
+                        style={{
+                          fontSize: `${(camera.k >= 4.5 ? 9.5 : 8.5) * strokeInv}px`,
+                          strokeWidth: `${2.6 * strokeInv}px`
+                        }}
+                      >
+                        {reg.name}
+                      </text>
+                    ))}
+                </g>
+              )}
+
+              {visibleCities.length > 0 && (
+                <g className="city-labels" pointerEvents="none">
+                  {visibleCities.map((city, idx) => (
+                    <g key={`city-${city.country}-${city.name}-${idx}`}>
+                      <circle
+                        cx={city.x}
+                        cy={city.y}
+                        r={(city.isCapital ? 2.4 : 1.7) * pinInv}
+                        className={`geo-city-dot${city.isCapital ? " is-capital" : ""}`}
+                      />
+                      <text
+                        x={city.x + 4.2 * pinInv}
+                        y={city.y + 3 * pinInv}
+                        className={`geo-city-label${city.isCapital ? " is-capital" : ""}`}
+                        style={{
+                          fontSize: `${(city.isCapital ? 9.2 : 8.2) * pinInv}px`,
+                          strokeWidth: `${2.4 * pinInv}px`
+                        }}
+                      >
+                        {city.name}
+                      </text>
+                    </g>
+                  ))}
+                </g>
+              )}
+
+              {/* Country names (hide large country name when deeply zoomed in so province/city/tower labels stay unobstructed) */}
               {projection &&
-                camera.k < 5.5 &&
+                camera.k < 3.6 &&
                 Object.entries(COUNTRY_ANCHORS).map(([code, anchor]) => {
                   const pt = projection(anchor.coords);
                   if (!pt) return null;
@@ -1241,7 +1420,10 @@ export default function AseanGeoMap({
         ) : (
           hoveredRow && (
             <div className="geo-hover-pill" aria-live="polite">
-              <strong>{countryLabel(hoveredCountry)}</strong>
+              <strong>
+                {hoveredRegion ? `${hoveredRegion.name}, ` : ""}
+                {countryLabel(hoveredCountry)}
+              </strong>
               <span className="mono text-clean">
                 {formatNum(hoveredRow[activeMetric], metricInfo.decimals)}
                 {metricInfo.unit}
