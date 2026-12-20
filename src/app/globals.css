@@ -576,44 +576,37 @@ body {
   fill: transparent;
 }
 
-.power-tower-pin.is-clean .tower-base {
-  fill: rgba(92, 210, 255, 0.32);
-  stroke: #5cd2ff;
-  stroke-width: 1.2;
+.power-tower-pin.is-clean .tower-badge {
+  fill: #67d4ff;
+  stroke: #04070b;
+  stroke-width: 1.5;
 }
 
-.power-tower-pin.is-clean .tower-glyph {
-  fill: none;
-  stroke: #8be0ff;
+.power-tower-pin.is-fossil .tower-badge {
+  fill: #c2d6ff;
+  stroke: #04070b;
   stroke-width: 1.5;
+}
+
+.power-tower-pin .tower-glyph {
+  fill: none;
+  stroke: #04070b;
+  stroke-width: 1.65;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.power-tower-pin.is-fossil .tower-base {
-  fill: rgba(110, 140, 232, 0.32);
-  stroke: #7b9cff;
-  stroke-width: 1.2;
-}
-
-.power-tower-pin.is-fossil .tower-glyph {
-  fill: none;
-  stroke: #a6beff;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.power-tower-pin:hover .tower-badge,
+.power-tower-pin.is-active .tower-badge {
+  fill: #ffffff;
+  stroke: #04070b;
+  stroke-width: 1.9;
 }
 
 .power-tower-pin:hover .tower-glyph,
 .power-tower-pin.is-active .tower-glyph {
-  stroke: #ffffff;
-  stroke-width: 1.9;
-}
-
-.power-tower-pin.is-active .tower-base {
-  fill: rgba(92, 210, 255, 0.58);
-  stroke: #ffffff;
-  stroke-width: 1.8;
+  stroke: #04070b;
+  stroke-width: 1.85;
 }
 
 /* Crisp Progressive Labels Beside Individual Power Towers */

@@ -745,9 +745,9 @@ export default function AseanGeoMap({
                     >
                       <circle r={11 * pinInv} className="tower-hit" />
                       <g transform={`scale(${sizeScale})`}>
-                        <circle cx={0} cy={3} r={isSelectedPlant ? 6 : 3.8} className="tower-base" />
+                        <circle cx={0} cy={-2} r={isSelectedPlant ? 9.5 : 8.2} className="tower-badge" />
                         <path
-                          d="M0 -9.5 L-4 3.5 M0 -9.5 L4 3.5 M-4.8 -4.2 L4.8 -4.2 M-3.2 -0.5 L3.2 -0.5 M-2 -7 L2 -7"
+                          d="M0 -8.2 L-3.6 3.2 M0 -8.2 L3.6 3.2 M-4.5 -3.6 L4.5 -3.6 M-3.0 -0.2 L3.0 -0.2 M-2.0 -6.0 L2.0 -6.0 M-2.4 2.2 L2.4 2.2"
                           className="tower-glyph"
                         />
                       </g>
