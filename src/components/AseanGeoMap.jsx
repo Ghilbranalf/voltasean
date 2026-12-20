@@ -16,6 +16,7 @@ import {
   getChoroplethColor,
   safeVal
 } from "../lib/energyUtils";
+import MetricDropdown from "./MetricDropdown";
 
 const MAP_WIDTH = 1200;
 const MAP_HEIGHT = 640;
@@ -566,23 +567,12 @@ export default function AseanGeoMap({
           </div>
 
           <div className="geo-compact-controls">
-            <div className="geo-select-wrap">
-              <label htmlFor="select-map-metric" className="sr-only">
-                Pilih metrik peta
-              </label>
-              <select
-                id="select-map-metric"
-                className="geo-metric-select"
-                value={activeMetric}
-                onChange={(e) => onChangeMetric(e.target.value)}
-              >
-                {Object.entries(METRIC_CONFIG).map(([key, cfg]) => (
-                  <option key={key} value={key}>
-                    {cfg.title}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <MetricDropdown
+              id="select-map-metric"
+              value={activeMetric}
+              onChange={onChangeMetric}
+              ariaLabel="Pilih metrik peta ASEAN"
+            />
 
             <div className="layer-popover-wrap" ref={layerMenuRef}>
               <button

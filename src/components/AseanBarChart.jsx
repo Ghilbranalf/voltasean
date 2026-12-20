@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import Chart from "chart.js/auto";
 import { METRIC_CONFIG, countryLabel, formatNum } from "../lib/energyUtils";
+import MetricDropdown from "./MetricDropdown";
 
 export default function AseanBarChart({
   rows,
@@ -142,21 +143,12 @@ export default function AseanBarChart({
         </div>
 
         <div className="bar-metric-select-wrap">
-          <label htmlFor="select-bar-metric" className="sr-only">
-            Pilih metrik grafik batang
-          </label>
-          <select
+          <MetricDropdown
             id="select-bar-metric"
-            className="geo-metric-select"
             value={barMetric}
-            onChange={(e) => onChangeMetric(e.target.value)}
-          >
-            {Object.entries(METRIC_CONFIG).map(([key, cfg]) => (
-              <option key={key} value={key}>
-                {cfg.title}
-              </option>
-            ))}
-          </select>
+            onChange={onChangeMetric}
+            ariaLabel="Pilih metrik grafik batang ASEAN"
+          />
         </div>
       </div>
 

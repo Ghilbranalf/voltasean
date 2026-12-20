@@ -700,18 +700,32 @@ h3 {
   gap: 8px;
 }
 
-.geo-select-wrap,
 .bar-metric-select-wrap {
-  min-width: 0;
-  flex: 1 1 190px;
-  max-width: 260px;
+  width: 100%;
+  max-width: 280px;
+  flex: 0 0 auto;
 }
 
-.geo-metric-select {
-  height: 44px;
-  line-height: 42px;
+/* Custom Dark-Blue Metric Dropdown */
+.metric-dropdown {
+  position: relative;
   width: 100%;
-  padding: 0 16px;
+  max-width: 280px;
+}
+
+.geo-compact-controls .metric-dropdown {
+  width: auto;
+  min-width: 224px;
+}
+
+.metric-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px 0 16px;
   background-color: var(--bg-control-glass);
   color: var(--text-primary);
   border: 1px solid var(--border-control);
@@ -719,12 +733,133 @@ h3 {
   font-family: inherit;
   font-size: 0.84rem;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
-  transition: border-color 220ms var(--ease-spring), background-color 220ms var(--ease-spring);
+  transition:
+    border-color 220ms var(--ease-spring),
+    background-color 220ms var(--ease-spring),
+    transform 180ms var(--ease-spring);
 }
 
-.geo-metric-select:hover {
-  border-color: var(--border-control-hover);
+.metric-trigger:hover,
+.metric-trigger.is-open {
+  border-color: var(--accent-blue);
+  background-color: var(--bg-toggle-active);
+}
+
+.metric-trigger:active {
+  transform: scale(0.98);
+}
+
+.metric-trigger-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.metric-trigger-unit {
+  margin-left: auto;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background-color: rgba(92, 210, 255, 0.14);
+  color: var(--accent-blue);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.metric-chevron {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  transition: transform 260ms var(--ease-spring), color 220ms var(--ease-spring);
+}
+
+.metric-trigger.is-open .metric-chevron {
+  transform: rotate(180deg);
+  color: var(--accent-blue);
+}
+
+.metric-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 35;
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  width: min(max(100%, 268px), calc(100vw - 48px));
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  background-color: var(--bg-hud-dark);
+  border: 1px solid var(--border-card-strong);
+  border-radius: 16px;
+  box-shadow: var(--shadow-tinted-dock);
+}
+
+.metric-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  background-color: transparent;
+  color: var(--text-secondary);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 180ms var(--ease-spring),
+    color 180ms var(--ease-spring),
+    border-color 180ms var(--ease-spring);
+}
+
+.metric-option:hover {
+  background-color: var(--bg-row-hover);
+  color: var(--text-primary);
+}
+
+.metric-option.is-selected {
+  background-color: var(--bg-row-active);
+  border-color: rgba(92, 210, 255, 0.28);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.metric-option-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.metric-check {
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-blue);
+  flex-shrink: 0;
+}
+
+.metric-option-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.metric-option-unit {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.metric-option.is-selected .metric-option-unit {
+  color: var(--accent-blue);
 }
 
 .layer-popover-wrap {
@@ -2304,6 +2439,11 @@ h3 {
   .panel-header:not(.panel-header-stack) .segmented-control {
     flex-shrink: 0;
     flex-wrap: nowrap;
+  }
+
+  .bar-metric-select-wrap .metric-menu {
+    left: auto;
+    right: 0;
   }
 
   .chart-stage-wide {
