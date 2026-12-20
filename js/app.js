@@ -18,15 +18,15 @@
     Vietnam: "Vietnam"
   };
 
-  // Pie chart source definitions: all colors verified >= 6.3:1 contrast against #161B20 panel
+  // Pie chart source definitions: black-and-blue spectrum, all verified >= 5.0:1 contrast against #0D121D panel
   const SOURCE_SPECS = [
-    { key: "coal_electricity", label: "Batu Bara", color: "#EE7B60" },
-    { key: "gas_electricity", label: "Gas Alam", color: "#D99B4E" },
-    { key: "oil_electricity", label: "Minyak", color: "#94A3B8" },
-    { key: "hydro_electricity", label: "Hidro", color: "#3CC7B7" },
-    { key: "biofuel_electricity", label: "Bioenergi", color: "#7CC47F" },
-    { key: "other_renewable_exc_biofuel_electricity", label: "Panas Bumi & Lainnya", color: "#6BA5E7" },
-    { key: "solar_wind", label: "Surya & Angin", color: "#F4D35E" }
+    { key: "coal_electricity", label: "Batu Bara", color: "#4D7CFE" },
+    { key: "gas_electricity", label: "Gas Alam", color: "#67C6FF" },
+    { key: "oil_electricity", label: "Minyak", color: "#94A8C4" },
+    { key: "hydro_electricity", label: "Hidro", color: "#6CE5E8" },
+    { key: "biofuel_electricity", label: "Bioenergi", color: "#96A8FF" },
+    { key: "other_renewable_exc_biofuel_electricity", label: "Panas Bumi & Lainnya", color: "#4CA6D8" },
+    { key: "solar_wind", label: "Surya & Angin", color: "#C2EAFF" }
   ];
 
   const state = {
@@ -115,8 +115,8 @@
   }
 
   function configureChartDefaults() {
-    Chart.defaults.color = "#A8B5C2";
-    Chart.defaults.borderColor = "#28313B";
+    Chart.defaults.color = "#A2B4CC";
+    Chart.defaults.borderColor = "#1E2A3D";
     Chart.defaults.font.family = '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif';
     Chart.defaults.font.size = 12;
   }
@@ -238,12 +238,12 @@
         {
           label: "Energi Fosil (TWh)",
           data: series.map((r) => r.fossil_electricity),
-          borderColor: "#EE7B60",
-          backgroundColor: "rgba(238, 123, 96, 0.14)",
+          borderColor: "#4D7CFE",
+          backgroundColor: "rgba(77, 124, 254, 0.16)",
           borderWidth: 2.5,
           pointRadius: series.map((r) => (r.year === state.selectedYear ? 6 : 3.5)),
-          pointBackgroundColor: series.map((r) => (r.year === state.selectedYear ? "#E5A93B" : "#EE7B60")),
-          pointBorderColor: "#161B20",
+          pointBackgroundColor: series.map((r) => (r.year === state.selectedYear ? "#BAE6FD" : "#4D7CFE")),
+          pointBorderColor: "#0D121D",
           pointBorderWidth: 1.5,
           tension: 0.22,
           fill: true
@@ -251,12 +251,12 @@
         {
           label: "Energi Terbarukan (TWh)",
           data: series.map((r) => r.renewables_electricity),
-          borderColor: "#3CC7B7",
-          backgroundColor: "rgba(60, 199, 183, 0.14)",
+          borderColor: "#67D4FF",
+          backgroundColor: "rgba(103, 212, 255, 0.16)",
           borderWidth: 2.5,
           pointRadius: series.map((r) => (r.year === state.selectedYear ? 6 : 3.5)),
-          pointBackgroundColor: series.map((r) => (r.year === state.selectedYear ? "#E5A93B" : "#3CC7B7")),
-          pointBorderColor: "#161B20",
+          pointBackgroundColor: series.map((r) => (r.year === state.selectedYear ? "#BAE6FD" : "#67D4FF")),
+          pointBorderColor: "#0D121D",
           pointBorderWidth: 1.5,
           tension: 0.22,
           fill: true
@@ -280,12 +280,12 @@
         {
           label: "Intensitas Karbon (gCO2/kWh)",
           data: series.map((r) => r.carbon_intensity_elec),
-          borderColor: "#E5A93B",
-          backgroundColor: "rgba(229, 169, 59, 0.12)",
+          borderColor: "#7DD3FC",
+          backgroundColor: "rgba(125, 211, 252, 0.14)",
           borderWidth: 2.5,
           pointRadius: series.map((r) => (r.year === state.selectedYear ? 6 : 3.5)),
-          pointBackgroundColor: "#E5A93B",
-          pointBorderColor: "#161B20",
+          pointBackgroundColor: "#7DD3FC",
+          pointBorderColor: "#0D121D",
           pointBorderWidth: 1.5,
           tension: 0.22,
           fill: true
@@ -319,17 +319,17 @@
             position: "top",
             align: "start",
             labels: {
-              color: "#F1F5F8",
+              color: "#F0F6FF",
               boxWidth: 14,
               boxHeight: 14,
               padding: 16
             }
           },
           tooltip: {
-            backgroundColor: "#0E1114",
-            titleColor: "#F1F5F8",
-            bodyColor: "#F1F5F8",
-            borderColor: "#647687",
+            backgroundColor: "#060910",
+            titleColor: "#F0F6FF",
+            bodyColor: "#F0F6FF",
+            borderColor: "#5E7394",
             borderWidth: 1,
             padding: 12,
             callbacks: {
@@ -346,23 +346,23 @@
             title: {
               display: true,
               text: "Tahun",
-              color: "#A8B5C2",
+              color: "#A2B4CC",
               font: { weight: "600" }
             },
-            grid: { color: "rgba(40, 49, 59, 0.55)" },
-            ticks: { color: "#A8B5C2" }
+            grid: { color: "rgba(30, 42, 61, 0.65)" },
+            ticks: { color: "#A2B4CC" }
           },
           y: {
             beginAtZero: state.lineMode === "generation",
             title: {
               display: true,
               text: yTitle,
-              color: "#A8B5C2",
+              color: "#A2B4CC",
               font: { weight: "600" }
             },
-            grid: { color: "rgba(40, 49, 59, 0.55)" },
+            grid: { color: "rgba(30, 42, 61, 0.65)" },
             ticks: {
-              color: "#A8B5C2",
+              color: "#A2B4CC",
               font: { family: '"IBM Plex Mono", monospace' }
             }
           }
@@ -377,19 +377,19 @@
     const metricMeta = {
       renewables_share_elec: {
         title: `Porsi Energi Terbarukan Negara ASEAN (${year})`,
-        subtitle: `Membandingkan persentase listrik dari energi terbarukan di 10 negara ASEAN. ${countryLabel(state.selectedCountry)} ditandai dengan warna aksen amber.`,
+        subtitle: `Membandingkan persentase listrik dari energi terbarukan di 10 negara ASEAN. ${countryLabel(state.selectedCountry)} ditandai dengan warna biru terang.`,
         axis: "Porsi Energi Terbarukan (%)",
         unit: "%",
         decimals: 2,
-        baseColor: "#3CC7B7"
+        baseColor: "#3B6CE8"
       },
       electricity_generation: {
         title: `Total Pembangkitan Listrik Negara ASEAN (${year})`,
-        subtitle: `Membandingkan skala total produksi listrik nasional di 10 negara ASEAN dalam Terawatt-hour (TWh).`,
+        subtitle: `Membandingkan skala total produksi listrik nasional di 10 negara ASEAN dalam Terawatt-hour (TWh). ${countryLabel(state.selectedCountry)} ditandai dengan warna biru terang.`,
         axis: "Total Pembangkitan Listrik (TWh)",
         unit: " TWh",
         decimals: 2,
-        baseColor: "#6BA5E7"
+        baseColor: "#3B6CE8"
       },
       carbon_intensity_elec: {
         title: `Intensitas Karbon Listrik Negara ASEAN (${year})`,
@@ -397,7 +397,7 @@
         axis: "Intensitas Karbon (gCO2/kWh)",
         unit: " gCO2/kWh",
         decimals: 1,
-        baseColor: "#EE7B60"
+        baseColor: "#3B6CE8"
       }
     }[metric];
 
@@ -411,7 +411,7 @@
     const labels = yearRows.map((r) => countryLabel(r.country));
     const values = yearRows.map((r) => r[metric]);
     const colors = yearRows.map((r) =>
-      r.country === state.selectedCountry ? "#E5A93B" : metricMeta.baseColor
+      r.country === state.selectedCountry ? "#7DD3FC" : metricMeta.baseColor
     );
 
     const top = yearRows[0];
@@ -437,7 +437,7 @@
             label: metricMeta.axis,
             data: values,
             backgroundColor: colors,
-            borderColor: "#161B20",
+            borderColor: "#0D121D",
             borderWidth: 1,
             borderRadius: 3
           }
@@ -460,10 +460,10 @@
         plugins: {
           legend: { display: false },
           tooltip: {
-            backgroundColor: "#0E1114",
-            titleColor: "#F1F5F8",
-            bodyColor: "#F1F5F8",
-            borderColor: "#647687",
+            backgroundColor: "#060910",
+            titleColor: "#F0F6FF",
+            bodyColor: "#F0F6FF",
+            borderColor: "#5E7394",
             borderWidth: 1,
             padding: 12,
             callbacks: {
@@ -479,12 +479,12 @@
             title: {
               display: true,
               text: metricMeta.axis,
-              color: "#A8B5C2",
+              color: "#A2B4CC",
               font: { weight: "600" }
             },
-            grid: { color: "rgba(40, 49, 59, 0.55)" },
+            grid: { color: "rgba(30, 42, 61, 0.65)" },
             ticks: {
-              color: "#A8B5C2",
+              color: "#A2B4CC",
               font: { family: '"IBM Plex Mono", monospace' }
             }
           },
@@ -493,7 +493,7 @@
             ticks: {
               color(ctx) {
                 const row = yearRows[ctx.index];
-                return row && row.country === state.selectedCountry ? "#E5A93B" : "#F1F5F8";
+                return row && row.country === state.selectedCountry ? "#7DD3FC" : "#F0F6FF";
               },
               font(ctx) {
                 const row = yearRows[ctx.index];
@@ -566,7 +566,7 @@
           {
             data: slices.map((s) => s.value),
             backgroundColor: slices.map((s) => s.color),
-            borderColor: "#161B20",
+            borderColor: "#0D121D",
             borderWidth: 2,
             hoverOffset: 6
           }
@@ -578,10 +578,10 @@
         plugins: {
           legend: { display: false },
           tooltip: {
-            backgroundColor: "#0E1114",
-            titleColor: "#F1F5F8",
-            bodyColor: "#F1F5F8",
-            borderColor: "#647687",
+            backgroundColor: "#060910",
+            titleColor: "#F0F6FF",
+            bodyColor: "#F0F6FF",
+            borderColor: "#5E7394",
             borderWidth: 1,
             padding: 12,
             callbacks: {

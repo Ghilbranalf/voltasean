@@ -36,7 +36,7 @@ Dashboard menyediakan filter global (**Negara Fokus** dan **Tahun Analisis**) ya
 
 ### 2. Bar Chart: Perbandingan 10 Negara ASEAN
 - **Jenis Grafik:** `Chart.js` Horizontal Bar Chart (`type: 'bar'`, `indexAxis: 'y'`).
-- **Fungsi:** Membandingkan seluruh 10 negara ASEAN berdasarkan tiga metrik yang dapat dipilih pengguna: **Porsi Terbarukan (%)**, **Total Listrik (TWh)**, dan **Intensitas Karbon (`gCO2/kWh`)**. Negara yang sedang dipilih disorot dengan warna aksen amber agar posisinya langsung terlihat. Mengklik batang negara mana pun otomatis memindahkan fokus seluruh dashboard ke negara tersebut.
+- **Fungsi:** Membandingkan seluruh 10 negara ASEAN berdasarkan tiga metrik yang dapat dipilih pengguna: **Porsi Terbarukan (%)**, **Total Listrik (TWh)**, dan **Intensitas Karbon (`gCO2/kWh`)**. Negara yang sedang dipilih disorot dengan warna biru terang agar posisinya langsung terlihat. Mengklik batang negara mana pun otomatis memindahkan fokus seluruh dashboard ke negara tersebut.
 - **Temuan Utama (2024):** Indonesia merupakan produsen listrik terbesar di ASEAN (peringkat #1 dengan 371,54 TWh), tetapi berada di peringkat #7 dalam porsi energi terbarukan (18,09%), di bawah Laos (76,72%), Myanmar (47,86%), dan Vietnam (42,28%).
 
 ### 3. Pie Chart: Komposisi Bauran Pembangkit Listrik

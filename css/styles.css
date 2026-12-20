@@ -1,30 +1,31 @@
 /*
  * Atlas Kelistrikan ASEAN 2015-2024
- * Design Read: Editorial dark-instrument analytical dashboard
+ * Design Read: Midnight black & ice/cobalt blue analytical dashboard (user palette direction)
  * Dial: ENERGY 2 / RHYTHM 2 / MOTION 1
- * Palette: Warm obsidian charcoal neutrals + 2 semantic data colors (Teal clean, Coral fossil) + 1 deliberate Amber accent
+ * Palette: Deep obsidian black neutrals + cobalt/ice-blue data spectrum + ice-blue primary accent
  */
 
 :root {
-  --bg-canvas: #0e1114;
-  --bg-panel: #161b20;
-  --bg-control: #1e252c;
-  --bg-row-hover: #1c232b;
-  --bg-row-active: #252218;
+  --bg-canvas: #060910;
+  --bg-panel: #0d121d;
+  --bg-control: #131b2b;
+  --bg-row-hover: #141e30;
+  --bg-row-active: #10243d;
 
-  --border-subtle: #28313b;
-  --border-control: #647687;
-  --border-control-hover: #8ca0b3;
+  --border-subtle: #1e2a3d;
+  --border-control: #5e7394;
+  --border-control-hover: #7dd3fc;
 
-  --text-primary: #f1f5f8;
-  --text-secondary: #a8b5c2;
-  --text-muted: #9aa8b6;
-  --text-on-accent: #0e1114;
+  --text-primary: #f0f6ff;
+  --text-secondary: #a2b4cc;
+  --text-muted: #8ea3bf;
+  --text-on-accent: #060910;
 
-  --accent-amber: #e5a93b;
-  --accent-amber-hover: #f0bc58;
-  --semantic-clean: #3cc7b7;
-  --semantic-fossil: #ee7b60;
+  --accent-blue: #7dd3fc;
+  --accent-blue-hover: #bae6fd;
+  --accent-cobalt: #4d7cfe;
+  --semantic-clean: #67d4ff;
+  --semantic-fossil: #7b9cff;
 
   --radius-sm: 4px;
   --radius-md: 8px;
@@ -52,6 +53,13 @@ body {
   margin: 0;
   font-family: var(--font-sans);
   background-color: var(--bg-canvas);
+  background-image: radial-gradient(
+    ellipse 85% 380px at 50% -60px,
+    rgba(56, 189, 248, 0.16),
+    rgba(37, 99, 235, 0.07) 48%,
+    transparent 75%
+  );
+  background-repeat: no-repeat;
   color: var(--text-primary);
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
@@ -76,7 +84,7 @@ body {
   top: -100px;
   z-index: 200;
   padding: 12px 16px;
-  background: var(--accent-amber);
+  background: var(--accent-blue);
   color: var(--text-on-accent);
   font-weight: 600;
   text-decoration: none;
@@ -88,7 +96,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent-amber);
+  outline: 2px solid var(--accent-blue);
   outline-offset: 2px;
 }
 
@@ -106,13 +114,13 @@ body {
 }
 
 .inline-link {
-  color: var(--accent-amber);
+  color: var(--accent-blue);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
 .inline-link:hover {
-  color: var(--accent-amber-hover);
+  color: var(--accent-blue-hover);
 }
 
 .container {
@@ -160,7 +168,7 @@ body {
 .brand-period {
   font-family: var(--font-mono);
   font-size: 0.75rem;
-  color: var(--accent-amber);
+  color: var(--accent-blue);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -310,14 +318,14 @@ body {
 }
 
 .btn-primary {
-  background-color: var(--accent-amber);
+  background-color: var(--accent-blue);
   color: var(--text-on-accent);
-  border: 1px solid var(--accent-amber);
+  border: 1px solid var(--accent-blue);
 }
 
 .btn-primary:hover {
-  background-color: var(--accent-amber-hover);
-  border-color: var(--accent-amber-hover);
+  background-color: var(--accent-blue-hover);
+  border-color: var(--accent-blue-hover);
 }
 
 .btn-secondary {
@@ -378,7 +386,7 @@ body {
   margin: 0 0 8px 0;
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--accent-amber);
+  color: var(--accent-blue);
 }
 
 .hero-value-row {
@@ -537,9 +545,9 @@ body {
 }
 
 .seg-btn.is-active {
-  background-color: var(--accent-amber);
+  background-color: var(--accent-blue);
   color: var(--text-on-accent);
-  border-color: var(--accent-amber);
+  border-color: var(--accent-blue);
 }
 
 .chart-stage {
@@ -704,7 +712,7 @@ body {
 }
 
 .sort-btn.is-sorted {
-  color: var(--accent-amber);
+  color: var(--accent-blue);
 }
 
 .data-table tbody tr {
@@ -732,7 +740,7 @@ body {
 }
 
 .is-selected .country-btn {
-  color: var(--accent-amber);
+  color: var(--accent-blue);
 }
 
 .inline-empty {
