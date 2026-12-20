@@ -708,9 +708,10 @@ h3 {
 }
 
 .geo-metric-select {
-  min-height: 44px;
+  height: 44px;
+  line-height: 42px;
   width: 100%;
-  padding: 0 14px;
+  padding: 0 16px;
   background-color: var(--bg-control-glass);
   color: var(--text-primary);
   border: 1px solid var(--border-control);
