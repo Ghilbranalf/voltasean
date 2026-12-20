@@ -29,9 +29,14 @@ Aplikasi dashboard visualisasi data interaktif berbasis web menggunakan **React 
 
 Dashboard menyediakan **Timeline Scrubber & tombol Play/Pause (2015-2024)** serta pemilihan negara interaktif (lewat peta, batang grafik, chip cepat, maupun dropdown) yang menyinkronkan seluruh visualisasi secara real-time.
 
-### 1. Peta Geospasial Interaktif ASEAN (Choropleth)
+### 1. Peta Geospasial Full-Screen Interaktif ASEAN (Choropleth + Zoom & Pan + Bubble Overlay)
 - **Komponen:** `src/components/AseanGeoMap.jsx` (`d3-geo` Mercator + batas negara Natural Earth 1:50m di `public/data/asean-geo.json`).
-- **Fungsi:** Menampilkan peta choropleth 10 negara ASEAN (termasuk penanda interaktif untuk Singapura & Brunei) untuk metrik **Terbarukan (%)**, **Total Listrik (TWh)**, dan **Intensitas Karbon (`gCO2/kWh`)** lengkap dengan HUD hover real-time dan panel telemetri negara fokus.
+- **Fitur Utama:**
+  - **Tampilan Full-Width & Mode Layar Penuh (`Layar Penuh`)** untuk eksplorasi peta maksimal.
+  - **Auto-Zoom Halus ke Negara Terpilih** saat mengklik negara di peta (termasuk zoom presisi ke Singapura & Brunei), dilengkapi tombol `+`, `-`, **drag-to-pan**, dan tombol **ASEAN Full**.
+  - **6 Layer Data Choropleth:** Terbarukan (%), Total Listrik (TWh), Listrik per Kapita (kWh/orang), Ketergantungan Batu Bara (%), Emisi GRK Listrik (MtCO2e), dan Intensitas Karbon (gCO2/kWh).
+  - **Overlay Gelembung Kapasitas (TWh):** Menampilkan lingkaran proporsional skala pembangkitan listrik di atas peta choropleth agar dua dimensi data terbaca bersamaan.
+  - **Timeline Player Play/Pause (2015-2024)** & panel telemetri negara langsung di panggung peta.
 
 ### 2. Line Chart: Tren Pembangkitan Listrik & Intensitas Karbon (2015-2024)
 - **Komponen:** `src/components/TrendLineChart.jsx` (`Chart.js`, `type: 'line'`).
@@ -56,8 +61,11 @@ Dashboard menyediakan **Timeline Scrubber & tombol Play/Pause (2015-2024)** sert
 
 ### Tampilan Desktop (1440px)
 
-**Ringkasan Utama & Filter:**
-![Tampilan Desktop Ringkasan](screenshots/desktop-overview.png)
+**Peta Geospasial Full-Screen & Telemetri (Indonesia 2024):**
+![Tampilan Desktop Peta Full-Screen](screenshots/desktop-overview.png)
+
+**Auto-Zoom Negara Terpilih (Vietnam 2024):**
+![Tampilan Desktop Zoom Negara](screenshots/desktop-map-zoom.png)
 
 **Line Chart (Tren 2015-2024):**
 ![Tampilan Desktop Line Chart](screenshots/desktop-line-chart.png)

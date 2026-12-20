@@ -1,13 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  DATA_URL,
-  GEO_URL,
-  DEFAULT_COUNTRY,
-  DEFAULT_YEAR,
-  countryLabel
-} from "../lib/energyUtils";
+import { DATA_URL, GEO_URL, DEFAULT_COUNTRY, DEFAULT_YEAR } from "../lib/energyUtils";
 import Navbar from "./Navbar";
 import AseanGeoMap from "./AseanGeoMap";
 import TrendLineChart from "./TrendLineChart";
@@ -65,20 +59,14 @@ export default function DashboardClient() {
     loadDataset();
   }, [loadDataset]);
 
-  const countries = useMemo(
-    () =>
-      [...new Set(rows.map((r) => r.country))].sort((a, b) =>
-        countryLabel(a).localeCompare(countryLabel(b), "id")
-      ),
-    [rows]
-  );
-
   const yearsAsc = useMemo(
     () => [...new Set(rows.map((r) => r.year))].sort((a, b) => a - b),
     [rows]
   );
 
-  // Auto-play 2015-2024 timeline animation
+  const minYear = yearsAsc[0] || 2015;
+  const maxYear = yearsAsc[yearsAsc.length - 1] || 2024;
+
   useEffect(() => {
     if (!isPlaying || yearsAsc.length === 0) return;
     const timer = setInterval(() => {
@@ -105,6 +93,13 @@ export default function DashboardClient() {
     [sortKey]
   );
 
+  const handleTogglePlay = useCallback(() => {
+    if (!isPlaying && selectedYear === maxYear) {
+      setSelectedYear(minYear);
+    }
+    setIsPlaying((prev) => !prev);
+  }, [isPlaying, selectedYear, minYear, maxYear]);
+
   const handleReset = useCallback(() => {
     setIsPlaying(false);
     setSelectedCountry(DEFAULT_COUNTRY);
@@ -117,9 +112,6 @@ export default function DashboardClient() {
     setSortDir("desc");
   }, []);
 
-  const minYear = yearsAsc[0] || 2015;
-  const maxYear = yearsAsc[yearsAsc.length - 1] || 2024;
-
   return (
     <>
       <a className="skip-link" href="#konten-utama">
@@ -128,179 +120,99 @@ export default function DashboardClient() {
 
       <Navbar />
 
-      <main id="konten-utama" className="container main-content">
-        <section className="command-header" aria-labelledby="judul-dashboard">
-          <div className="command-title-block">
-            <h1 id="judul-dashboard">Transisi Energi ASEAN</h1>
-            <p className="command-sub">Peta geospasial &amp; bauran kelistrikan 10 negara</p>
-          </div>
-
-          <div className="command-bar" aria-label="Kontrol tahun dan negara">
-            <div className="timeline-box">
-              <button
-                type="button"
-                id="btn-play-timeline"
-                className={`play-btn${isPlaying ? " is-playing" : ""}`}
-                aria-pressed={isPlaying}
-                aria-label={isPlaying ? "Jeda animasi tahun" : "Putar animasi 2015 hingga 2024"}
-                onClick={() => {
-                  if (!isPlaying && selectedYear === maxYear) {
-                    setSelectedYear(minYear);
-                  }
-                  setIsPlaying((prev) => !prev);
-                }}
-              >
-                {isPlaying ? (
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
-                    <rect x="2" y="2" width="3.5" height="10" rx="1" />
-                    <rect x="8.5" y="2" width="3.5" height="10" rx="1" />
-                  </svg>
-                ) : (
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
-                    <path d="M3 2L12 7L3 12V2Z" />
-                  </svg>
-                )}
-                <span>{isPlaying ? "Jeda" : "Putar"}</span>
-              </button>
-
-              <div className="slider-wrap">
-                <label htmlFor="year-slider" className="sr-only">
-                  Pilih tahun analisis
-                </label>
-                <input
-                  id="year-slider"
-                  type="range"
-                  className="year-slider"
-                  min={minYear}
-                  max={maxYear}
-                  step={1}
-                  value={selectedYear}
-                  onChange={(e) => {
-                    setIsPlaying(false);
-                    setSelectedYear(Number(e.target.value));
-                  }}
-                />
-                <div className="slider-ticks mono" aria-hidden="true">
-                  <span>{minYear}</span>
-                  <span>{maxYear}</span>
-                </div>
-              </div>
-
-              <span className="active-year-badge mono" id="active-year-readout">
-                {selectedYear}
-              </span>
-            </div>
-
-            <div className="command-select-group">
-              <label htmlFor="select-country" className="sr-only">
-                Negara Fokus
-              </label>
-              <select
-                id="select-country"
-                className="control-select"
-                name="country"
-                value={selectedCountry}
-                onChange={(e) => setSelectedCountry(e.target.value)}
-                disabled={countries.length === 0}
-              >
-                {countries.length === 0 ? (
-                  <option value={DEFAULT_COUNTRY}>{DEFAULT_COUNTRY}</option>
-                ) : (
-                  countries.map((c) => (
-                    <option key={c} value={c}>
-                      {countryLabel(c)}
-                    </option>
-                  ))
-                )}
-              </select>
-
-              <button
-                type="button"
-                id="btn-reset-filter"
-                className="btn-secondary"
-                onClick={handleReset}
-              >
-                Reset
-              </button>
-            </div>
-          </div>
-        </section>
-
+      <main id="konten-utama">
         {loading && (
-          <div id="state-loading" className="status-panel" role="status" aria-live="polite">
-            <p className="status-title">Memuat peta &amp; data ASEAN...</p>
+          <div className="container main-content">
+            <div id="state-loading" className="status-panel" role="status" aria-live="polite">
+              <p className="status-title">Memuat peta geospasial &amp; data ASEAN...</p>
+            </div>
           </div>
         )}
 
         {!loading && errorMsg && (
-          <div id="state-error" className="status-panel status-error" role="alert">
-            <p className="status-title">Gagal memuat data</p>
-            <p className="status-text">{errorMsg}</p>
-            <button
-              type="button"
-              id="btn-retry-load"
-              className="btn-primary"
-              onClick={loadDataset}
-            >
-              Muat Ulang
-            </button>
+          <div className="container main-content">
+            <div id="state-error" className="status-panel status-error" role="alert">
+              <p className="status-title">Gagal memuat data</p>
+              <p className="status-text">{errorMsg}</p>
+              <button
+                type="button"
+                id="btn-retry-load"
+                className="btn-primary"
+                onClick={loadDataset}
+              >
+                Muat Ulang
+              </button>
+            </div>
           </div>
         )}
 
         {!loading && !errorMsg && rows.length > 0 && (
           <div id="dashboard-body">
+            {/* Full-Width Interactive Geospatial Hero Stage */}
             <AseanGeoMap
               geoData={geoData}
               rows={rows}
               selectedCountry={selectedCountry}
               selectedYear={selectedYear}
+              minYear={minYear}
+              maxYear={maxYear}
+              isPlaying={isPlaying}
               activeMetric={activeMetric}
               onChangeMetric={setActiveMetric}
               onSelectCountry={setSelectedCountry}
-            />
-
-            <TrendLineChart
-              rows={rows}
-              selectedCountry={selectedCountry}
-              selectedYear={selectedYear}
-              lineMode={lineMode}
-              compareAvg={compareAvg}
-              onChangeMode={setLineMode}
-              onToggleCompare={() => setCompareAvg((prev) => !prev)}
               onSelectYear={(y) => {
                 setIsPlaying(false);
                 setSelectedYear(y);
               }}
+              onTogglePlay={handleTogglePlay}
+              onResetAll={handleReset}
             />
 
-            <div className="analytical-split">
-              <AseanBarChart
+            {/* Analytical Chart.js Suite */}
+            <div className="container charts-shell">
+              <TrendLineChart
                 rows={rows}
                 selectedCountry={selectedCountry}
                 selectedYear={selectedYear}
-                barMetric={activeMetric}
-                onChangeMetric={setActiveMetric}
+                lineMode={lineMode}
+                compareAvg={compareAvg}
+                onChangeMode={setLineMode}
+                onToggleCompare={() => setCompareAvg((prev) => !prev)}
+                onSelectYear={(y) => {
+                  setIsPlaying(false);
+                  setSelectedYear(y);
+                }}
+              />
+
+              <div className="analytical-split">
+                <AseanBarChart
+                  rows={rows}
+                  selectedCountry={selectedCountry}
+                  selectedYear={selectedYear}
+                  barMetric={activeMetric}
+                  onChangeMetric={setActiveMetric}
+                  onSelectCountry={setSelectedCountry}
+                />
+
+                <MixPieChart
+                  rows={rows}
+                  selectedCountry={selectedCountry}
+                  selectedYear={selectedYear}
+                />
+              </div>
+
+              <AseanDataTable
+                rows={rows}
+                selectedCountry={selectedCountry}
+                selectedYear={selectedYear}
+                searchQuery={searchQuery}
+                sortKey={sortKey}
+                sortDir={sortDir}
+                onSearchChange={setSearchQuery}
+                onSortChange={handleSortChange}
                 onSelectCountry={setSelectedCountry}
               />
-
-              <MixPieChart
-                rows={rows}
-                selectedCountry={selectedCountry}
-                selectedYear={selectedYear}
-              />
             </div>
-
-            <AseanDataTable
-              rows={rows}
-              selectedCountry={selectedCountry}
-              selectedYear={selectedYear}
-              searchQuery={searchQuery}
-              sortKey={sortKey}
-              sortDir={sortDir}
-              onSearchChange={setSearchQuery}
-              onSortChange={handleSortChange}
-              onSelectCountry={setSelectedCountry}
-            />
           </div>
         )}
       </main>

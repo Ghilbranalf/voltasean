@@ -23,26 +23,62 @@ export const QUICK_COUNTRIES = [
   "Laos",
   "Thailand",
   "Malaysia",
-  "Singapore"
+  "Singapore",
+  "Philippines"
 ];
+
+// Accurate visual centroids [lon, lat] for proportional bubbles, labels, and micro-state zoom
+export const COUNTRY_ANCHORS = {
+  Indonesia: { coords: [113.9, -2.4], zoom: 1.55 },
+  Vietnam: { coords: [106.8, 16.1], zoom: 2.75 },
+  Thailand: { coords: [101.0, 15.2], zoom: 2.85 },
+  Malaysia: { coords: [109.5, 3.8], zoom: 2.6 },
+  Philippines: { coords: [122.4, 12.6], zoom: 2.65 },
+  Singapore: { coords: [103.82, 1.35], zoom: 4.8, micro: true, labelDx: -12, labelDy: 18, anchor: "end" },
+  Cambodia: { coords: [104.9, 12.6], zoom: 3.7 },
+  Laos: { coords: [102.6, 19.6], zoom: 3.1 },
+  Myanmar: { coords: [96.6, 21.1], zoom: 2.45 },
+  Brunei: { coords: [114.72, 4.53], zoom: 4.8, micro: true, labelDx: 0, labelDy: -13, anchor: "middle" }
+};
 
 export const METRIC_CONFIG = {
   renewables_share_elec: {
-    shortLabel: "Terbarukan (%)",
+    shortLabel: "Terbarukan %",
     title: "Porsi Energi Terbarukan",
     axis: "Porsi Terbarukan (%)",
     unit: "%",
     decimals: 1
   },
   electricity_generation: {
-    shortLabel: "Total (TWh)",
+    shortLabel: "Total TWh",
     title: "Total Pembangkitan Listrik",
     axis: "Total Listrik (TWh)",
     unit: " TWh",
     decimals: 1
   },
+  per_capita_electricity: {
+    shortLabel: "Per Kapita",
+    title: "Listrik per Kapita",
+    axis: "Listrik per Kapita (kWh/orang)",
+    unit: " kWh",
+    decimals: 0
+  },
+  coal_share_elec: {
+    shortLabel: "Batu Bara %",
+    title: "Ketergantungan Batu Bara",
+    axis: "Porsi Batu Bara (%)",
+    unit: "%",
+    decimals: 1
+  },
+  greenhouse_gas_emissions: {
+    shortLabel: "Emisi MtCO2",
+    title: "Emisi GRK Sektor Listrik",
+    axis: "Emisi GRK (MtCO2e)",
+    unit: " Mt",
+    decimals: 1
+  },
   carbon_intensity_elec: {
-    shortLabel: "Karbon (gCO2/kWh)",
+    shortLabel: "Karbon g/kWh",
     title: "Intensitas Karbon Listrik",
     axis: "Intensitas Karbon (gCO2/kWh)",
     unit: " gCO2/kWh",
@@ -50,7 +86,6 @@ export const METRIC_CONFIG = {
   }
 };
 
-// Pitch-black & blue-light chart spectrum, verified >= 5.0:1 against #070B12 panel
 export const SOURCE_SPECS = [
   { key: "coal_electricity", label: "Batu Bara", color: "#4C7CF0" },
   { key: "gas_electricity", label: "Gas Alam", color: "#5CD2FF" },
@@ -63,10 +98,10 @@ export const SOURCE_SPECS = [
 
 // 5-stop blue-light choropleth ramp on pitch-black background
 export const CHOROPLETH_STOPS = [
-  "#0D2240",
-  "#17427A",
-  "#2667CC",
-  "#43A0F2",
+  "#0C1F3B",
+  "#153D73",
+  "#2363C7",
+  "#429DF0",
   "#7EE0FF"
 ];
 
@@ -90,7 +125,7 @@ export function formatNum(value, decimals = 2) {
 
 export function getChoroplethColor(value, min, max) {
   if (value === null || value === undefined || Number.isNaN(value)) {
-    return "#0B1626";
+    return "#091526";
   }
   const span = max - min || 1;
   const ratio = Math.max(0, Math.min(1, (value - min) / span));
