@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Chart from "chart.js/auto";
 import { computeMixSlices, countryLabel, formatNum } from "../lib/energyUtils";
 
 export default function MixPieChart({ rows, selectedCountry, selectedYear }) {
   const canvasRef = useRef(null);
   const chartRef = useRef(null);
+  const [activeSlice, setActiveSlice] = useState(null);
   const label = countryLabel(selectedCountry);
 
   const row = useMemo(
@@ -16,12 +17,7 @@ export default function MixPieChart({ rows, selectedCountry, selectedYear }) {
 
   const slices = useMemo(() => computeMixSlices(row), [row]);
   const total = useMemo(() => slices.reduce((acc, s) => acc + s.value, 0), [slices]);
-
   const dominant = slices[0];
-  const insight =
-    dominant && total > 0
-      ? `Sumber dominan di ${label} (${selectedYear}) adalah ${dominant.label} sebesar ${formatNum(dominant.value, 2)} TWh (${formatNum((dominant.value / total) * 100, 1)}% dari total ${formatNum(total, 2)} TWh).`
-      : `Belum ada rincian pembangkitan positif untuk ${label} pada tahun ${selectedYear}.`;
 
   useEffect(() => {
     if (!canvasRef.current) return;
@@ -43,13 +39,16 @@ export default function MixPieChart({ rows, selectedCountry, selectedYear }) {
             backgroundColor: slices.map((s) => s.color),
             borderColor: "#070B12",
             borderWidth: 2,
-            hoverOffset: 6
+            hoverOffset: 8
           }
         ]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        onHover(_event, elements) {
+          setActiveSlice(elements.length > 0 ? elements[0].index : null);
+        },
         plugins: {
           legend: { display: false },
           tooltip: {
@@ -79,17 +78,34 @@ export default function MixPieChart({ rows, selectedCountry, selectedYear }) {
     };
   }, [slices, total]);
 
+  const highlightSlice = (idx) => {
+    setActiveSlice(idx);
+    const chart = chartRef.current;
+    if (!chart) return;
+    if (idx === null) {
+      chart.setActiveElements([]);
+      chart.tooltip?.setActiveElements([], { x: 0, y: 0 });
+    } else {
+      chart.setActiveElements([{ datasetIndex: 0, index: idx }]);
+      chart.tooltip?.setActiveElements([{ datasetIndex: 0, index: idx }], { x: 0, y: 0 });
+    }
+    chart.update("none");
+  };
+
   return (
     <section id="komposisi" className="panel" aria-labelledby="heading-pie">
       <div className="panel-header panel-header-stack">
         <div className="panel-heading-group">
           <h2 id="heading-pie" className="panel-title">
-            Komposisi Bauran Listrik: {label} ({selectedYear})
+            Bauran Sumber: {label} ({selectedYear})
           </h2>
-          <p className="panel-subtitle">
-            Proporsi sumber pembangkit listrik di {label} pada tahun {selectedYear} dalam satuan TWh
-            dan persentase terhadap total produksi.
-          </p>
+          {dominant && total > 0 && (
+            <div className="compact-stats mono">
+              <span className="stat-pill text-clean">
+                Dominan: {dominant.label} ({formatNum((dominant.value / total) * 100, 1)}%)
+              </span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -105,7 +121,7 @@ export default function MixPieChart({ rows, selectedCountry, selectedYear }) {
 
         {total <= 0 ? (
           <div id="pie-empty" className="inline-empty">
-            <p>Data rincian sumber energi untuk negara dan tahun ini belum tersedia di dataset sumber.</p>
+            <p>Data rincian sumber belum tersedia untuk kombinasi ini.</p>
           </div>
         ) : (
           <ul
@@ -113,10 +129,15 @@ export default function MixPieChart({ rows, selectedCountry, selectedYear }) {
             id="pie-breakdown"
             aria-label="Rincian angka bauran pembangkit listrik"
           >
-            {slices.map((s) => {
+            {slices.map((s, idx) => {
               const pct = (s.value / total) * 100;
               return (
-                <li key={s.label} className="source-item">
+                <li
+                  key={s.label}
+                  className={`source-item${activeSlice === idx ? " is-active" : ""}`}
+                  onMouseEnter={() => highlightSlice(idx)}
+                  onMouseLeave={() => highlightSlice(null)}
+                >
                   <span className="source-name-wrap">
                     <span
                       className="source-swatch"
@@ -126,7 +147,7 @@ export default function MixPieChart({ rows, selectedCountry, selectedYear }) {
                     <span className="source-name">{s.label}</span>
                   </span>
                   <span className="source-vals mono">
-                    <span className="source-twh">{formatNum(s.value, 2)} TWh</span>
+                    <span className="source-twh">{formatNum(s.value, 1)} TWh</span>
                     <span className="source-pct">{formatNum(pct, 1)}%</span>
                   </span>
                 </li>
@@ -135,8 +156,6 @@ export default function MixPieChart({ rows, selectedCountry, selectedYear }) {
           </ul>
         )}
       </div>
-
-      <p className="chart-footnote">{insight}</p>
     </section>
   );
 }

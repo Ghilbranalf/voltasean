@@ -1,6 +1,6 @@
 # VoltASEAN: Atlas Kelistrikan ASEAN (2015-2024)
 
-Aplikasi dashboard visualisasi data interaktif berbasis web menggunakan **React, Next.js (App Router), CSS3, dan Chart.js 4** untuk menganalisis perkembangan pembangkitan listrik, porsi energi terbarukan, bauran sumber pembangkit, serta intensitas karbon pada 10 negara ASEAN periode **2015-2024**.
+Aplikasi dashboard visualisasi data interaktif berbasis web menggunakan **React 19, Next.js 15 (App Router), Chart.js 4, dan D3-Geo** untuk menganalisis transisi energi, peta geospasial kelistrikan, porsi energi terbarukan, bauran sumber pembangkit, serta intensitas karbon pada 10 negara ASEAN periode **2015-2024**.
 
 ## Link Deployment & Repository
 
@@ -27,26 +27,30 @@ Aplikasi dashboard visualisasi data interaktif berbasis web menggunakan **React,
 
 ## Penjelasan Visualisasi
 
-Dashboard menyediakan filter global (**Negara Fokus** dan **Tahun Analisis**) yang secara otomatis memperbarui seluruh ringkasan metrik, grafik, dan tabel secara sinkron melalui state React.
+Dashboard menyediakan **Timeline Scrubber & tombol Play/Pause (2015-2024)** serta pemilihan negara interaktif (lewat peta, batang grafik, chip cepat, maupun dropdown) yang menyinkronkan seluruh visualisasi secara real-time.
 
-### 1. Line Chart: Tren Pembangkitan Listrik & Intensitas Karbon (2015-2024)
+### 1. Peta Geospasial Interaktif ASEAN (Choropleth)
+- **Komponen:** `src/components/AseanGeoMap.jsx` (`d3-geo` Mercator + batas negara Natural Earth 1:50m di `public/data/asean-geo.json`).
+- **Fungsi:** Menampilkan peta choropleth 10 negara ASEAN (termasuk penanda interaktif untuk Singapura & Brunei) untuk metrik **Terbarukan (%)**, **Total Listrik (TWh)**, dan **Intensitas Karbon (`gCO2/kWh`)** lengkap dengan HUD hover real-time dan panel telemetri negara fokus.
+
+### 2. Line Chart: Tren Pembangkitan Listrik & Intensitas Karbon (2015-2024)
 - **Komponen:** `src/components/TrendLineChart.jsx` (`Chart.js`, `type: 'line'`).
-- **Fungsi:** Menampilkan tren historis 10 tahun pembangkitan listrik energi fosil vs. energi terbarukan dalam satuan TWh. Dilengkapi tombol alih mode untuk meninjau tren **Intensitas Karbon (`gCO2/kWh`)** pada periode yang sama.
-- **Temuan Utama (Indonesia 2015-2024):** Total pembangkitan listrik meningkat dari 243,28 TWh (2015) menjadi 371,54 TWh (2024). Produksi energi terbarukan tumbuh dari 33,56 TWh (2015) menjadi 67,21 TWh (2024), namun pertumbuhan listrik berbasis fosil tetap lebih cepat sehingga porsi terbarukan berada di 18,09%.
+- **Fungsi:** Menampilkan tren historis 10 tahun energi fosil vs. terbarukan (TWh) atau Intensitas Karbon (`gCO2/kWh`), dilengkapi tombol pembanding **vs. Rata-rata ASEAN** serta klik titik tahun langsung pada grafik.
+- **Temuan Utama (Indonesia 2015-2024):** Total pembangkitan listrik meningkat dari 243,28 TWh (2015) menjadi 371,54 TWh (2024). Produksi energi terbarukan tumbuh dari 33,56 TWh (2015) menjadi 67,21 TWh (2024), dengan porsi terbarukan 18,09% pada 2024.
 
-### 2. Bar Chart: Perbandingan 10 Negara ASEAN
+### 3. Bar Chart: Perbandingan 10 Negara ASEAN
 - **Komponen:** `src/components/AseanBarChart.jsx` (`Chart.js`, `type: 'bar'`, `indexAxis: 'y'`).
-- **Fungsi:** Membandingkan seluruh 10 negara ASEAN berdasarkan tiga metrik yang dapat dipilih pengguna: **Porsi Terbarukan (%)**, **Total Listrik (TWh)**, dan **Intensitas Karbon (`gCO2/kWh`)**. Negara yang sedang dipilih disorot dengan warna biru terang agar posisinya langsung terlihat. Mengklik batang negara mana pun otomatis memindahkan fokus seluruh dashboard ke negara tersebut.
-- **Temuan Utama (2024):** Indonesia merupakan produsen listrik terbesar di ASEAN (peringkat #1 dengan 371,54 TWh), tetapi berada di peringkat #7 dalam porsi energi terbarukan (18,09%), di bawah Laos (76,72%), Myanmar (47,86%), dan Vietnam (42,28%).
+- **Fungsi:** Membandingkan seluruh 10 negara ASEAN secara sinkron dengan metrik peta (**Terbarukan %**, **Total TWh**, dan **Karbon gCO2/kWh**). Negara terpilih disorot warna biru terang dan setiap batang dapat diklik untuk memindah fokus.
+- **Temuan Utama (2024):** Indonesia menempati peringkat #1 total produksi listrik ASEAN (371,54 TWh) dan peringkat #7 porsi energi terbarukan (18,09%), di bawah Laos (76,72%), Myanmar (47,86%), dan Vietnam (42,28%).
 
-### 3. Pie Chart: Komposisi Bauran Pembangkit Listrik
-- **Komponen:** `src/components/MixPieChart.jsx` (`Chart.js`, `type: 'pie'`) dilengkapi daftar rincian nilai TWh dan persentase.
-- **Fungsi:** Memperlihatkan proporsi masing-masing sumber energi (Batu Bara, Gas Alam, Minyak, Hidro, Bioenergi, Panas Bumi & Lainnya, serta Surya & Angin) untuk negara dan tahun terpilih. Daftar rincian angka diletakkan mendampingi grafik agar segmen kecil (seperti Surya & Angin) tetap mudah dibaca pada layar desktop maupun smartphone.
+### 4. Pie Chart: Komposisi Bauran Pembangkit Listrik
+- **Komponen:** `src/components/MixPieChart.jsx` (`Chart.js`, `type: 'pie'`) dilengkapi daftar rincian interaktif (sorotan dua arah saat hover).
+- **Fungsi:** Memperlihatkan proporsi Batu Bara, Gas Alam, Minyak, Hidro, Bioenergi, Panas Bumi & Lainnya, serta Surya & Angin.
 - **Temuan Utama (Indonesia 2024):** Batu bara mendominasi 61,5% bauran listrik (228,43 TWh), diikuti gas alam 18,5% (68,78 TWh), hidro 7,3% (27,29 TWh), bioenergi 5,7% (21,33 TWh), panas bumi & lainnya 4,5% (16,77 TWh), minyak 1,9% (7,12 TWh), serta surya & angin 0,5% (1,82 TWh).
 
-### 4. Tabel Referensi Interaktif & Unduh Data
+### 5. Tabel Data Interaktif & Unduh CSV
 - **Komponen:** `src/components/AseanDataTable.jsx`.
-- Menampilkan seluruh 10 negara ASEAN untuk tahun terpilih dengan fitur pencarian negara, pengurutan kolom (ascending/descending), pemilihan negara langsung lewat baris tabel, serta tombol **Unduh CSV**.
+- Menampilkan seluruh 10 negara ASEAN dengan pencarian cepat, pengurutan kolom, indikator bar mini untuk porsi terbarukan, dan tombol **Unduh CSV**.
 
 ## Screenshot Tampilan Dashboard
 
@@ -72,7 +76,7 @@ Dashboard menyediakan filter global (**Negara Fokus** dan **Tahun Analisis**) ya
 
 ## Teknologi & Struktur Proyek
 
-- **Framework & Library:** React 19, Next.js 15 (App Router), CSS3 responsif, dan [Chart.js 4.4.7](https://www.chartjs.org/).
+- **Framework & Library:** React 19, Next.js 15 (App Router), CSS3 responsif, [Chart.js 4.4.7](https://www.chartjs.org/), dan [D3-Geo](https://d3js.org/d3-geo) (Natural Earth 1:50m GeoJSON).
 - **Tipografi:** Plus Jakarta Sans & IBM Plex Mono melalui `next/font/google` (tabular numbers).
 - **Aksesibilitas:** Kontras warna memenuhi WCAG AA, navigasi penuh via keyboard (`Tab`, `Enter`, `Escape`), dan target sentuh minimal 44x44px untuk perangkat mobile.
 
@@ -83,7 +87,8 @@ voltasean/
 ├── public/
 │   └── data/
 │       ├── asean-energy-2015-2024.json
-│       └── asean-energy-2015-2024.csv
+│       ├── asean-energy-2015-2024.csv
+│       └── asean-geo.json
 ├── src/
 │   ├── app/
 │   │   ├── layout.jsx
@@ -92,7 +97,7 @@ voltasean/
 │   ├── components/
 │   │   ├── DashboardClient.jsx
 │   │   ├── Navbar.jsx
-│   │   ├── SummaryBand.jsx
+│   │   ├── AseanGeoMap.jsx
 │   │   ├── TrendLineChart.jsx
 │   │   ├── AseanBarChart.jsx
 │   │   ├── MixPieChart.jsx

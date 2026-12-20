@@ -4,11 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { CSV_URL } from "../lib/energyUtils";
 
 const NAV_ITEMS = [
-  { href: "#ringkasan", label: "Ringkasan" },
-  { href: "#tren", label: "Tren 10 Tahun" },
-  { href: "#perbandingan", label: "Peringkat ASEAN" },
-  { href: "#komposisi", label: "Bauran Sumber" },
-  { href: "#data-tabel", label: "Tabel Data" }
+  { href: "#peta", label: "Peta" },
+  { href: "#tren", label: "Tren" },
+  { href: "#perbandingan", label: "Peringkat" },
+  { href: "#komposisi", label: "Bauran" },
+  { href: "#data-tabel", label: "Data" }
 ];
 
 export default function Navbar() {

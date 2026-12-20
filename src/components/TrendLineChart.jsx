@@ -9,7 +9,10 @@ export default function TrendLineChart({
   selectedCountry,
   selectedYear,
   lineMode,
-  onChangeMode
+  compareAvg,
+  onChangeMode,
+  onToggleCompare,
+  onSelectYear
 }) {
   const canvasRef = useRef(null);
   const chartRef = useRef(null);
@@ -20,33 +23,25 @@ export default function TrendLineChart({
     [rows, selectedCountry]
   );
 
+  const aseanAvgByYear = useMemo(() => {
+    const map = new Map();
+    const years = [...new Set(rows.map((r) => r.year))].sort((a, b) => a - b);
+    years.forEach((y) => {
+      const yr = rows.filter((r) => r.year === y);
+      const avgRen = yr.reduce((acc, r) => acc + safeVal(r.renewables_electricity), 0) / (yr.length || 1);
+      const avgCi = yr.reduce((acc, r) => acc + safeVal(r.carbon_intensity_elec), 0) / (yr.length || 1);
+      map.set(y, { avgRen: Number(avgRen.toFixed(2)), avgCi: Number(avgCi.toFixed(1)) });
+    });
+    return map;
+  }, [rows]);
+
   const first = series[0];
   const last = series[series.length - 1];
 
-  const heading =
-    lineMode === "generation"
-      ? `Tren Pembangkitan Listrik ${label}: Fosil vs. Terbarukan (2015-2024)`
-      : `Tren Intensitas Karbon Kelistrikan ${label} (2015-2024)`;
-
-  const subtitle =
-    lineMode === "generation"
-      ? `Membandingkan perkembangan tahunan pembangkit listrik energi fosil dan energi terbarukan di ${label} dalam satuan Terawatt-hour (TWh).`
-      : `Menunjukkan jumlah emisi gas rumah kaca per kilowatt-jam listrik yang dihasilkan di ${label} (semakin rendah semakin bersih).`;
-
-  let insight = "";
-  if (first && last) {
-    if (lineMode === "generation") {
-      const renDelta = safeVal(last.renewables_electricity) - safeVal(first.renewables_electricity);
-      const fosDelta = safeVal(last.fossil_electricity) - safeVal(first.fossil_electricity);
-      const renSign = renDelta >= 0 ? "+" : "";
-      const fosSign = fosDelta >= 0 ? "+" : "";
-      insight = `Ringkasan 2015-2024 (${label}): listrik terbarukan berubah ${renSign}${formatNum(renDelta, 2)} TWh (dari ${formatNum(first.renewables_electricity, 2)} ke ${formatNum(last.renewables_electricity, 2)} TWh), sementara listrik fosil berubah ${fosSign}${formatNum(fosDelta, 2)} TWh.`;
-    } else {
-      const ciDiff = safeVal(last.carbon_intensity_elec) - safeVal(first.carbon_intensity_elec);
-      const trendWord = ciDiff < 0 ? "turun" : "naik";
-      insight = `Ringkasan 2015-2024 (${label}): intensitas karbon ${trendWord} ${formatNum(Math.abs(ciDiff), 1)} gCO2/kWh, dari ${formatNum(first.carbon_intensity_elec, 1)} (2015) menjadi ${formatNum(last.carbon_intensity_elec, 1)} gCO2/kWh (2024).`;
-    }
-  }
+  const renDelta =
+    first && last ? safeVal(last.renewables_electricity) - safeVal(first.renewables_electricity) : 0;
+  const ciDelta =
+    first && last ? safeVal(last.carbon_intensity_elec) - safeVal(first.carbon_intensity_elec) : 0;
 
   useEffect(() => {
     if (!canvasRef.current || series.length === 0) return;
@@ -57,57 +52,82 @@ export default function TrendLineChart({
 
     const labels = series.map((r) => String(r.year));
     const yTitle =
-      lineMode === "generation" ? "Pembangkitan Listrik (TWh)" : "Intensitas Karbon (gCO2/kWh)";
+      lineMode === "generation" ? "Pembangkitan (TWh)" : "Intensitas Karbon (gCO2/kWh)";
 
     const datasets =
       lineMode === "generation"
         ? [
             {
-              label: "Energi Fosil (TWh)",
+              label: "Fosil (TWh)",
               data: series.map((r) => r.fossil_electricity),
               borderColor: "#4C7CF0",
               backgroundColor: "rgba(76, 124, 240, 0.16)",
               borderWidth: 2.5,
-              pointRadius: series.map((r) => (r.year === selectedYear ? 6 : 3.5)),
+              pointRadius: series.map((r) => (r.year === selectedYear ? 7 : 3.5)),
+              pointHoverRadius: 7,
               pointBackgroundColor: series.map((r) =>
-                r.year === selectedYear ? "#8BE0FF" : "#4C7CF0"
+                r.year === selectedYear ? "#FFFFFF" : "#4C7CF0"
               ),
               pointBorderColor: "#070B12",
               pointBorderWidth: 1.5,
-              tension: 0.22,
+              tension: 0.25,
               fill: true
             },
             {
-              label: "Energi Terbarukan (TWh)",
+              label: "Terbarukan (TWh)",
               data: series.map((r) => r.renewables_electricity),
               borderColor: "#5CD2FF",
-              backgroundColor: "rgba(92, 210, 255, 0.18)",
+              backgroundColor: "rgba(92, 210, 255, 0.2)",
               borderWidth: 2.5,
-              pointRadius: series.map((r) => (r.year === selectedYear ? 6 : 3.5)),
+              pointRadius: series.map((r) => (r.year === selectedYear ? 7 : 3.5)),
+              pointHoverRadius: 7,
               pointBackgroundColor: series.map((r) =>
-                r.year === selectedYear ? "#8BE0FF" : "#5CD2FF"
+                r.year === selectedYear ? "#FFFFFF" : "#5CD2FF"
               ),
               pointBorderColor: "#070B12",
               pointBorderWidth: 1.5,
-              tension: 0.22,
+              tension: 0.25,
               fill: true
             }
           ]
         : [
             {
-              label: "Intensitas Karbon (gCO2/kWh)",
+              label: `${label} (gCO2/kWh)`,
               data: series.map((r) => r.carbon_intensity_elec),
               borderColor: "#5CD2FF",
-              backgroundColor: "rgba(92, 210, 255, 0.15)",
+              backgroundColor: "rgba(92, 210, 255, 0.16)",
               borderWidth: 2.5,
-              pointRadius: series.map((r) => (r.year === selectedYear ? 6 : 3.5)),
-              pointBackgroundColor: "#5CD2FF",
+              pointRadius: series.map((r) => (r.year === selectedYear ? 7 : 3.5)),
+              pointHoverRadius: 7,
+              pointBackgroundColor: series.map((r) =>
+                r.year === selectedYear ? "#FFFFFF" : "#5CD2FF"
+              ),
               pointBorderColor: "#070B12",
               pointBorderWidth: 1.5,
-              tension: 0.22,
+              tension: 0.25,
               fill: true
             }
           ];
+
+    if (compareAvg) {
+      datasets.push({
+        label:
+          lineMode === "generation"
+            ? "Rata-rata Terbarukan ASEAN (TWh)"
+            : "Rata-rata Karbon ASEAN (gCO2/kWh)",
+        data: series.map((r) => {
+          const avg = aseanAvgByYear.get(r.year);
+          return avg ? (lineMode === "generation" ? avg.avgRen : avg.avgCi) : null;
+        }),
+        borderColor: "#A9C1D9",
+        backgroundColor: "transparent",
+        borderWidth: 2,
+        borderDash: [6, 5],
+        pointRadius: 2.5,
+        tension: 0.25,
+        fill: false
+      });
+    }
 
     chartRef.current = new Chart(canvasRef.current, {
       type: "line",
@@ -116,14 +136,20 @@ export default function TrendLineChart({
         responsive: true,
         maintainAspectRatio: false,
         interaction: { mode: "index", intersect: false },
+        onClick(_event, elements) {
+          if (elements.length > 0) {
+            const clickedYear = series[elements[0].index]?.year;
+            if (clickedYear) onSelectYear(clickedYear);
+          }
+        },
         plugins: {
           legend: {
             position: "top",
             align: "start",
             labels: {
               color: "#F2F8FF",
-              boxWidth: 14,
-              boxHeight: 14,
+              boxWidth: 12,
+              boxHeight: 12,
               padding: 16
             }
           },
@@ -145,14 +171,17 @@ export default function TrendLineChart({
         },
         scales: {
           x: {
-            title: {
-              display: true,
-              text: "Tahun",
-              color: "#A9C1D9",
-              font: { weight: "600" }
-            },
-            grid: { color: "rgba(92, 210, 255, 0.1)" },
-            ticks: { color: "#A9C1D9" }
+            grid: { color: "rgba(92, 210, 255, 0.08)" },
+            ticks: {
+              color(ctx) {
+                const yr = series[ctx.index]?.year;
+                return yr === selectedYear ? "#5CD2FF" : "#A9C1D9";
+              },
+              font(ctx) {
+                const yr = series[ctx.index]?.year;
+                return { weight: yr === selectedYear ? "700" : "400" };
+              }
+            }
           },
           y: {
             beginAtZero: lineMode === "generation",
@@ -162,10 +191,8 @@ export default function TrendLineChart({
               color: "#A9C1D9",
               font: { weight: "600" }
             },
-            grid: { color: "rgba(92, 210, 255, 0.1)" },
-            ticks: {
-              color: "#A9C1D9"
-            }
+            grid: { color: "rgba(92, 210, 255, 0.08)" },
+            ticks: { color: "#A9C1D9" }
           }
         }
       }
@@ -177,16 +204,28 @@ export default function TrendLineChart({
         chartRef.current = null;
       }
     };
-  }, [series, selectedYear, lineMode]);
+  }, [series, aseanAvgByYear, selectedYear, lineMode, compareAvg, label, onSelectYear]);
 
   return (
     <section id="tren" className="panel panel-full" aria-labelledby="heading-line">
       <div className="panel-header">
         <div className="panel-heading-group">
           <h2 id="heading-line" className="panel-title">
-            {heading}
+            Tren 2015-2024: {label}
           </h2>
-          <p className="panel-subtitle">{subtitle}</p>
+          <div className="compact-stats mono">
+            {lineMode === "generation" ? (
+              <span className="stat-pill text-clean">
+                Terbarukan 10 thn: {renDelta >= 0 ? "+" : ""}
+                {formatNum(renDelta, 1)} TWh
+              </span>
+            ) : (
+              <span className="stat-pill">
+                Karbon 10 thn: {ciDelta >= 0 ? "+" : ""}
+                {formatNum(ciDelta, 1)} gCO2/kWh
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="segmented-control" role="group" aria-label="Pilih metrik grafik garis">
@@ -196,7 +235,7 @@ export default function TrendLineChart({
             aria-pressed={lineMode === "generation"}
             onClick={() => onChangeMode("generation")}
           >
-            Fosil vs. Terbarukan (TWh)
+            Fosil vs. Terbarukan
           </button>
           <button
             type="button"
@@ -204,7 +243,15 @@ export default function TrendLineChart({
             aria-pressed={lineMode === "carbon"}
             onClick={() => onChangeMode("carbon")}
           >
-            Intensitas Karbon (gCO2/kWh)
+            Intensitas Karbon
+          </button>
+          <button
+            type="button"
+            className={`seg-btn seg-btn-outline${compareAvg ? " is-active" : ""}`}
+            aria-pressed={compareAvg}
+            onClick={onToggleCompare}
+          >
+            vs. Rata-rata ASEAN
           </button>
         </div>
       </div>
@@ -217,8 +264,6 @@ export default function TrendLineChart({
           aria-label="Grafik garis tren pembangkitan listrik 2015 hingga 2024"
         />
       </div>
-
-      <p className="chart-footnote">{insight || "-"}</p>
     </section>
   );
 }

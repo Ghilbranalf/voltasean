@@ -5,29 +5,24 @@ export default function FooterBanner() {
     <footer className="site-footer">
       <div className="container">
         <div className="footer-card">
-          <h2 className="footer-heading">Eksplorasi data kelistrikan ASEAN secara lengkap</h2>
-          <p className="footer-source">
-            Sumber data:{" "}
-            <a
-              href="https://github.com/owid/energy-data"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-link"
-            >
-              Our World in Data Energy Dataset
-            </a>{" "}
-            (Ember Yearly Electricity Data &amp; Energy Institute Statistical Review, 10 negara ASEAN
-            2015-2024).
-          </p>
-          <div className="footer-actions">
-            <a href={CSV_URL} download="asean-energy-2015-2024.csv" className="btn-primary">
-              Unduh Dataset CSV (2015-2024)
-            </a>
+          <div className="footer-copy">
+            <h2 className="footer-heading">VoltASEAN (2015-2024)</h2>
+            <p className="footer-source">
+              Data:{" "}
+              <a
+                href="https://github.com/owid/energy-data"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-link"
+              >
+                Our World in Data (Ember &amp; Energy Institute)
+              </a>{" "}
+              | React, Next.js, Chart.js &amp; D3-Geo
+            </p>
           </div>
-          <p className="footer-meta">
-            VoltASEAN: Dibangun dengan React, Next.js, dan Chart.js 4 untuk Tugas Individu
-            Visualisasi Data.
-          </p>
+          <a href={CSV_URL} download="asean-energy-2015-2024.csv" className="btn-primary">
+            Unduh Dataset CSV
+          </a>
         </div>
       </div>
     </footer>

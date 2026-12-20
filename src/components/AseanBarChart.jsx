@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import Chart from "chart.js/auto";
-import { countryLabel, formatNum } from "../lib/energyUtils";
+import { METRIC_CONFIG, countryLabel, formatNum } from "../lib/energyUtils";
 
 export default function AseanBarChart({
   rows,
@@ -14,37 +14,7 @@ export default function AseanBarChart({
 }) {
   const canvasRef = useRef(null);
   const chartRef = useRef(null);
-
-  const metricMeta = useMemo(() => {
-    const focusName = countryLabel(selectedCountry);
-    const map = {
-      renewables_share_elec: {
-        title: `Porsi Energi Terbarukan Negara ASEAN (${selectedYear})`,
-        subtitle: `Membandingkan persentase listrik dari energi terbarukan di 10 negara ASEAN. ${focusName} ditandai dengan warna biru terang.`,
-        axis: "Porsi Energi Terbarukan (%)",
-        unit: "%",
-        decimals: 2,
-        baseColor: "#3B6CE8"
-      },
-      electricity_generation: {
-        title: `Total Pembangkitan Listrik Negara ASEAN (${selectedYear})`,
-        subtitle: `Membandingkan skala total produksi listrik nasional di 10 negara ASEAN dalam Terawatt-hour (TWh). ${focusName} ditandai dengan warna biru terang.`,
-        axis: "Total Pembangkitan Listrik (TWh)",
-        unit: " TWh",
-        decimals: 2,
-        baseColor: "#3B6CE8"
-      },
-      carbon_intensity_elec: {
-        title: `Intensitas Karbon Listrik Negara ASEAN (${selectedYear})`,
-        subtitle: `Membandingkan rata-rata emisi karbon per kWh listrik di 10 negara ASEAN (nilai lebih rendah menunjukkan sistem listrik lebih bersih).`,
-        axis: "Intensitas Karbon (gCO2/kWh)",
-        unit: " gCO2/kWh",
-        decimals: 1,
-        baseColor: "#3B6CE8"
-      }
-    };
-    return map[barMetric];
-  }, [barMetric, selectedCountry, selectedYear]);
+  const metricInfo = METRIC_CONFIG[barMetric];
 
   const yearRows = useMemo(
     () =>
@@ -55,14 +25,8 @@ export default function AseanBarChart({
   );
 
   const top = yearRows[0];
-  const bottom = yearRows[yearRows.length - 1];
   const focus = yearRows.find((r) => r.country === selectedCountry);
   const focusRank = yearRows.findIndex((r) => r.country === selectedCountry) + 1;
-
-  const insight =
-    top && bottom && focus
-      ? `Tertinggi: ${countryLabel(top.country)} (${formatNum(top[barMetric], metricMeta.decimals)}${metricMeta.unit}). Terendah: ${countryLabel(bottom.country)} (${formatNum(bottom[barMetric], metricMeta.decimals)}${metricMeta.unit}). ${countryLabel(focus.country)} di peringkat #${focusRank} (${formatNum(focus[barMetric], metricMeta.decimals)}${metricMeta.unit}).`
-      : "-";
 
   useEffect(() => {
     if (!canvasRef.current || yearRows.length === 0) return;
@@ -73,9 +37,7 @@ export default function AseanBarChart({
 
     const labels = yearRows.map((r) => countryLabel(r.country));
     const values = yearRows.map((r) => r[barMetric]);
-    const colors = yearRows.map((r) =>
-      r.country === selectedCountry ? "#5CD2FF" : metricMeta.baseColor
-    );
+    const colors = yearRows.map((r) => (r.country === selectedCountry ? "#5CD2FF" : "#2D5BD6"));
 
     chartRef.current = new Chart(canvasRef.current, {
       type: "bar",
@@ -83,7 +45,7 @@ export default function AseanBarChart({
         labels,
         datasets: [
           {
-            label: metricMeta.axis,
+            label: metricInfo.axis,
             data: values,
             backgroundColor: colors,
             borderColor: "#070B12",
@@ -115,7 +77,7 @@ export default function AseanBarChart({
             padding: 12,
             callbacks: {
               label(ctx) {
-                return `${formatNum(ctx.parsed.x, metricMeta.decimals)}${metricMeta.unit}`;
+                return `${formatNum(ctx.parsed.x, metricInfo.decimals)}${metricInfo.unit}`;
               }
             }
           }
@@ -125,11 +87,11 @@ export default function AseanBarChart({
             beginAtZero: true,
             title: {
               display: true,
-              text: metricMeta.axis,
+              text: metricInfo.axis,
               color: "#A9C1D9",
               font: { weight: "600" }
             },
-            grid: { color: "rgba(92, 210, 255, 0.1)" },
+            grid: { color: "rgba(92, 210, 255, 0.08)" },
             ticks: { color: "#A9C1D9" }
           },
           y: {
@@ -155,43 +117,42 @@ export default function AseanBarChart({
         chartRef.current = null;
       }
     };
-  }, [yearRows, selectedCountry, barMetric, metricMeta, onSelectCountry]);
+  }, [yearRows, selectedCountry, barMetric, metricInfo, onSelectCountry]);
 
   return (
     <section id="perbandingan" className="panel" aria-labelledby="heading-bar">
       <div className="panel-header panel-header-stack">
         <div className="panel-heading-group">
           <h2 id="heading-bar" className="panel-title">
-            {metricMeta.title}
+            Peringkat ASEAN ({selectedYear})
           </h2>
-          <p className="panel-subtitle">{metricMeta.subtitle}</p>
+          {top && focus && (
+            <div className="compact-stats mono">
+              <span className="stat-pill">
+                #1 {countryLabel(top.country)}: {formatNum(top[barMetric], metricInfo.decimals)}
+                {metricInfo.unit}
+              </span>
+              <span className="stat-pill text-clean">
+                #{focusRank} {countryLabel(focus.country)}:{" "}
+                {formatNum(focus[barMetric], metricInfo.decimals)}
+                {metricInfo.unit}
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="segmented-control" role="group" aria-label="Pilih metrik grafik batang">
-          <button
-            type="button"
-            className={`seg-btn${barMetric === "renewables_share_elec" ? " is-active" : ""}`}
-            aria-pressed={barMetric === "renewables_share_elec"}
-            onClick={() => onChangeMetric("renewables_share_elec")}
-          >
-            Terbarukan (%)
-          </button>
-          <button
-            type="button"
-            className={`seg-btn${barMetric === "electricity_generation" ? " is-active" : ""}`}
-            aria-pressed={barMetric === "electricity_generation"}
-            onClick={() => onChangeMetric("electricity_generation")}
-          >
-            Total (TWh)
-          </button>
-          <button
-            type="button"
-            className={`seg-btn${barMetric === "carbon_intensity_elec" ? " is-active" : ""}`}
-            aria-pressed={barMetric === "carbon_intensity_elec"}
-            onClick={() => onChangeMetric("carbon_intensity_elec")}
-          >
-            Karbon (gCO2/kWh)
-          </button>
+          {Object.entries(METRIC_CONFIG).map(([key, cfg]) => (
+            <button
+              key={key}
+              type="button"
+              className={`seg-btn${barMetric === key ? " is-active" : ""}`}
+              aria-pressed={barMetric === key}
+              onClick={() => onChangeMetric(key)}
+            >
+              {cfg.shortLabel}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -203,8 +164,6 @@ export default function AseanBarChart({
           aria-label="Grafik batang perbandingan energi listrik 10 negara ASEAN"
         />
       </div>
-
-      <p className="chart-footnote">{insight}</p>
     </section>
   );
 }

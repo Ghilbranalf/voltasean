@@ -5,11 +5,11 @@ import { CSV_URL, countryLabel, formatNum, safeVal } from "../lib/energyUtils";
 
 const COLUMNS = [
   { key: "country", label: "Negara", numeric: false },
-  { key: "electricity_generation", label: "Total Listrik (TWh)", numeric: true },
+  { key: "electricity_generation", label: "Total (TWh)", numeric: true },
   { key: "fossil_electricity", label: "Fosil (TWh)", numeric: true },
   { key: "renewables_electricity", label: "Terbarukan (TWh)", numeric: true },
-  { key: "renewables_share_elec", label: "Porsi Terbarukan (%)", numeric: true },
-  { key: "carbon_intensity_elec", label: "Intensitas Karbon (gCO2/kWh)", numeric: true }
+  { key: "renewables_share_elec", label: "Terbarukan (%)", numeric: true },
+  { key: "carbon_intensity_elec", label: "Karbon (gCO2/kWh)", numeric: true }
 ];
 
 export default function AseanDataTable({
@@ -51,12 +51,8 @@ export default function AseanDataTable({
       <div className="panel-header">
         <div className="panel-heading-group">
           <h2 id="heading-table" className="panel-title">
-            Tabel Data Kelistrikan 10 Negara ASEAN ({selectedYear})
+            Data ASEAN ({selectedYear})
           </h2>
-          <p className="panel-subtitle">
-            Klik nama negara pada tabel untuk memindah fokus analisis seluruh grafik, atau unduh
-            dataset lengkap (2015-2024) dalam format CSV.
-          </p>
         </div>
 
         <div className="table-actions">
@@ -69,7 +65,7 @@ export default function AseanDataTable({
               type="search"
               id="table-search"
               className="control-input"
-              placeholder="Cari nama negara..."
+              placeholder="Cari negara..."
               autoComplete="off"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
@@ -115,6 +111,7 @@ export default function AseanDataTable({
           <tbody id="asean-table-body">
             {visibleRows.map((r) => {
               const isSelected = r.country === selectedCountry;
+              const renPct = Math.min(100, Math.max(0, safeVal(r.renewables_share_elec)));
               return (
                 <tr
                   key={r.country}
@@ -136,10 +133,15 @@ export default function AseanDataTable({
                   <td className="num-col mono">{formatNum(r.electricity_generation, 2)}</td>
                   <td className="num-col mono">{formatNum(r.fossil_electricity, 2)}</td>
                   <td className="num-col mono">{formatNum(r.renewables_electricity, 2)}</td>
-                  <td className="num-col mono text-clean">
-                    {formatNum(r.renewables_share_elec, 2)}%
+                  <td className="num-col mono">
+                    <div className="table-meter-cell">
+                      <span className="text-clean">{formatNum(r.renewables_share_elec, 1)}%</span>
+                      <span className="mini-bar-track" aria-hidden="true">
+                        <span className="mini-bar-fill" style={{ width: `${renPct}%` }} />
+                      </span>
+                    </div>
                   </td>
-                  <td className="num-col mono">{formatNum(r.carbon_intensity_elec, 1)}</td>
+                  <td className="num-col mono">{formatNum(r.carbon_intensity_elec, 0)}</td>
                 </tr>
               );
             })}
@@ -150,7 +152,7 @@ export default function AseanDataTable({
       {visibleRows.length === 0 && (
         <div id="table-empty" className="inline-empty">
           <p>
-            Tidak ada negara ASEAN yang cocok dengan kata kunci &quot;{searchQuery}&quot;.
+            Tidak ada negara yang cocok dengan &quot;{searchQuery}&quot;.
           </p>
           <button
             type="button"
