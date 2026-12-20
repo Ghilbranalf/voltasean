@@ -121,7 +121,7 @@ export default function AseanBarChart({
 
   return (
     <section id="perbandingan" className="panel" aria-labelledby="heading-bar">
-      <div className="panel-header panel-header-stack">
+      <div className="panel-header">
         <div className="panel-heading-group">
           <h2 id="heading-bar" className="panel-title">
             Peringkat ASEAN ({selectedYear})
@@ -141,18 +141,22 @@ export default function AseanBarChart({
           )}
         </div>
 
-        <div className="segmented-control" role="group" aria-label="Pilih metrik grafik batang">
-          {Object.entries(METRIC_CONFIG).map(([key, cfg]) => (
-            <button
-              key={key}
-              type="button"
-              className={`seg-btn${barMetric === key ? " is-active" : ""}`}
-              aria-pressed={barMetric === key}
-              onClick={() => onChangeMetric(key)}
-            >
-              {cfg.shortLabel}
-            </button>
-          ))}
+        <div className="bar-metric-select-wrap">
+          <label htmlFor="select-bar-metric" className="sr-only">
+            Pilih metrik grafik batang
+          </label>
+          <select
+            id="select-bar-metric"
+            className="geo-metric-select"
+            value={barMetric}
+            onChange={(e) => onChangeMetric(e.target.value)}
+          >
+            {Object.entries(METRIC_CONFIG).map(([key, cfg]) => (
+              <option key={key} value={key}>
+                {cfg.title}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 

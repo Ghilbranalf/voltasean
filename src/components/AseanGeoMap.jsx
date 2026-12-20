@@ -42,12 +42,14 @@ export default function AseanGeoMap({
   const stageRef = useRef(null);
   const svgRef = useRef(null);
   const dragRef = useRef(null);
+  const layerMenuRef = useRef(null);
 
   const [hoveredCountry, setHoveredCountry] = useState(null);
   const [showBubbles, setShowBubbles] = useState(false);
   const [showTowers, setShowTowers] = useState(true);
   const [showGrid, setShowGrid] = useState(true);
   const [showTowerLabels, setShowTowerLabels] = useState(true);
+  const [layerMenuOpen, setLayerMenuOpen] = useState(false);
   const [plantFilter, setPlantFilter] = useState("all");
   const [selectedPlant, setSelectedPlant] = useState(null);
   const [activeCorridor, setActiveCorridor] = useState(null);
@@ -435,18 +437,26 @@ export default function AseanGeoMap({
     const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
     const onKey = (e) => {
       if (e.key === "Escape") {
-        if (selectedPlant) setSelectedPlant(null);
+        if (layerMenuOpen) setLayerMenuOpen(false);
+        else if (selectedPlant) setSelectedPlant(null);
         else if (activeCorridor) setActiveCorridor(null);
         else if (isFullscreen && !document.fullscreenElement) setIsFullscreen(false);
       }
     };
+    const onPointerOutside = (e) => {
+      if (layerMenuOpen && layerMenuRef.current && !layerMenuRef.current.contains(e.target)) {
+        setLayerMenuOpen(false);
+      }
+    };
     document.addEventListener("fullscreenchange", onFsChange);
     document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointerOutside);
     return () => {
       document.removeEventListener("fullscreenchange", onFsChange);
       document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointerOutside);
     };
-  }, [isFullscreen, selectedPlant, activeCorridor]);
+  }, [isFullscreen, selectedPlant, activeCorridor, layerMenuOpen]);
 
   // Adaptive Lat/Lon degree tick labels matching current zoom step
   const { lonLabels, latLabels } = useMemo(() => {
@@ -528,6 +538,8 @@ export default function AseanGeoMap({
   const pinInv = 1 / Math.pow(camera.k, 0.88);
   const strokeInv = 1 / Math.pow(camera.k, 0.82);
 
+  const activeLayerCount = [showGrid, showTowers, showTowerLabels, showBubbles].filter(Boolean).length;
+
   return (
     <section
       id="peta"
@@ -535,7 +547,7 @@ export default function AseanGeoMap({
       className={`geo-hero-stage${isFullscreen ? " is-fullscreen" : ""}`}
       aria-labelledby="heading-geo"
     >
-      {/* Top Overlay Bar */}
+      {/* Top Overlay Bar: Clean Single-Row Compact Controls */}
       <div className="geo-top-bar">
         <div className="geo-top-left">
           <div className="geo-title-wrap">
@@ -553,58 +565,99 @@ export default function AseanGeoMap({
             </span>
           </div>
 
-          <div className="geo-layer-strip" role="group" aria-label="Pilih lapisan data peta">
-            {Object.entries(METRIC_CONFIG).map(([key, cfg]) => (
-              <button
-                key={key}
-                type="button"
-                className={`layer-pill${activeMetric === key ? " is-active" : ""}`}
-                aria-pressed={activeMetric === key}
-                onClick={() => onChangeMetric(key)}
+          <div className="geo-compact-controls">
+            <div className="geo-select-wrap">
+              <label htmlFor="select-map-metric" className="sr-only">
+                Pilih metrik peta
+              </label>
+              <select
+                id="select-map-metric"
+                className="geo-metric-select"
+                value={activeMetric}
+                onChange={(e) => onChangeMetric(e.target.value)}
               >
-                {cfg.shortLabel}
+                {Object.entries(METRIC_CONFIG).map(([key, cfg]) => (
+                  <option key={key} value={key}>
+                    {cfg.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="layer-popover-wrap" ref={layerMenuRef}>
+              <button
+                type="button"
+                id="btn-layer-menu"
+                className={`layer-trigger${layerMenuOpen ? " is-open" : ""}`}
+                aria-expanded={layerMenuOpen}
+                aria-controls="layer-popover-panel"
+                onClick={() => setLayerMenuOpen((prev) => !prev)}
+              >
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path
+                    d="M8 2L14 5.2L8 8.4L2 5.2L8 2ZM2 8.4L8 11.6L14 8.4M2 11.2L8 14.4L14 11.2"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <span>Layer ({activeLayerCount})</span>
               </button>
-            ))}
 
-            <button
-              type="button"
-              id="btn-toggle-grid"
-              className={`layer-pill layer-pill-toggle${showGrid ? " is-active" : ""}`}
-              aria-pressed={showGrid}
-              onClick={() => setShowGrid((prev) => !prev)}
-            >
-              Jaringan Grid
-            </button>
+              {layerMenuOpen && (
+                <div
+                  id="layer-popover-panel"
+                  className="layer-popover"
+                  role="dialog"
+                  aria-label="Pengaturan layer peta"
+                >
+                  <button
+                    type="button"
+                    id="btn-toggle-grid"
+                    className={`layer-option${showGrid ? " is-on" : ""}`}
+                    aria-pressed={showGrid}
+                    onClick={() => setShowGrid((prev) => !prev)}
+                  >
+                    <span>Jaringan Grid APG</span>
+                    <span className="layer-switch" aria-hidden="true" />
+                  </button>
 
-            <button
-              type="button"
-              id="btn-toggle-towers"
-              className={`layer-pill layer-pill-toggle${showTowers ? " is-active" : ""}`}
-              aria-pressed={showTowers}
-              onClick={() => setShowTowers((prev) => !prev)}
-            >
-              Menara ({visibleTowers.length})
-            </button>
+                  <button
+                    type="button"
+                    id="btn-toggle-towers"
+                    className={`layer-option${showTowers ? " is-on" : ""}`}
+                    aria-pressed={showTowers}
+                    onClick={() => setShowTowers((prev) => !prev)}
+                  >
+                    <span>Menara SUTET ({visibleTowers.length})</span>
+                    <span className="layer-switch" aria-hidden="true" />
+                  </button>
 
-            <button
-              type="button"
-              id="btn-toggle-labels"
-              className={`layer-pill layer-pill-toggle${showTowerLabels ? " is-active" : ""}`}
-              aria-pressed={showTowerLabels}
-              onClick={() => setShowTowerLabels((prev) => !prev)}
-            >
-              Label Titik
-            </button>
+                  <button
+                    type="button"
+                    id="btn-toggle-labels"
+                    className={`layer-option${showTowerLabels ? " is-on" : ""}`}
+                    aria-pressed={showTowerLabels}
+                    onClick={() => setShowTowerLabels((prev) => !prev)}
+                  >
+                    <span>Label Nama Titik</span>
+                    <span className="layer-switch" aria-hidden="true" />
+                  </button>
 
-            <button
-              type="button"
-              id="btn-toggle-bubbles"
-              className={`layer-pill layer-pill-toggle${showBubbles ? " is-active" : ""}`}
-              aria-pressed={showBubbles}
-              onClick={() => setShowBubbles((prev) => !prev)}
-            >
-              Gelembung TWh
-            </button>
+                  <button
+                    type="button"
+                    id="btn-toggle-bubbles"
+                    className={`layer-option${showBubbles ? " is-on" : ""}`}
+                    aria-pressed={showBubbles}
+                    onClick={() => setShowBubbles((prev) => !prev)}
+                  >
+                    <span>Gelembung Kapasitas TWh</span>
+                    <span className="layer-switch" aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
