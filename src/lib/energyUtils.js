@@ -223,6 +223,55 @@ export function buildBackboneLinks(plants, maxNodes = 14) {
   return edges;
 }
 
+// Andrew's monotone chain convex hull for GIS Zone Polygon enclosing real power plant points
+export function computeConvexHull(points) {
+  if (!points || points.length < 3) return [];
+  const sorted = [...points].sort((a, b) => (a.x === b.x ? a.y - b.y : a.x - b.x));
+  const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+
+  const lower = [];
+  for (const p of sorted) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) {
+      lower.pop();
+    }
+    lower.push(p);
+  }
+
+  const upper = [];
+  for (let i = sorted.length - 1; i >= 0; i--) {
+    const p = sorted[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) {
+      upper.pop();
+    }
+    upper.push(p);
+  }
+
+  upper.pop();
+  lower.pop();
+  return lower.concat(upper);
+}
+
+// Approximate geodesic area (km2) of a lat/lon polygon using equirectangular shoelace formula
+export function estimateHullAreaKm2(hull) {
+  if (!hull || hull.length < 3) return 0;
+  const meanLatRad =
+    (hull.reduce((acc, p) => acc + p.lat, 0) / hull.length) * (Math.PI / 180);
+  const kmPerDegLat = 111.32;
+  const kmPerDegLon = 111.32 * Math.cos(meanLatRad);
+
+  let area = 0;
+  for (let i = 0; i < hull.length; i++) {
+    const p1 = hull[i];
+    const p2 = hull[(i + 1) % hull.length];
+    const x1 = p1.lon * kmPerDegLon;
+    const y1 = p1.lat * kmPerDegLat;
+    const x2 = p2.lon * kmPerDegLon;
+    const y2 = p2.lat * kmPerDegLat;
+    area += x1 * y2 - x2 * y1;
+  }
+  return Math.abs(area) / 2;
+}
+
 export function countryLabel(code) {
   return COUNTRY_LABELS[code] || code;
 }

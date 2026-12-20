@@ -9,7 +9,9 @@ import {
   METRIC_CONFIG,
   QUICK_COUNTRIES,
   buildBackboneLinks,
+  computeConvexHull,
   countryLabel,
+  estimateHullAreaKm2,
   formatCoord,
   formatNum,
   fuelLabel,
@@ -46,6 +48,8 @@ export default function AseanGeoMap({
   const layerMenuRef = useRef(null);
 
   const [hoveredCountry, setHoveredCountry] = useState(null);
+  const [showCountryPolygons, setShowCountryPolygons] = useState(true);
+  const [showZonePolygon, setShowZonePolygon] = useState(true);
   const [showBubbles, setShowBubbles] = useState(false);
   const [showTowers, setShowTowers] = useState(true);
   const [showGrid, setShowGrid] = useState(true);
@@ -54,6 +58,7 @@ export default function AseanGeoMap({
   const [plantFilter, setPlantFilter] = useState("all");
   const [selectedPlant, setSelectedPlant] = useState(null);
   const [activeCorridor, setActiveCorridor] = useState(null);
+  const [zoneSelected, setZoneSelected] = useState(false);
   const [cursorCoords, setCursorCoords] = useState({ lat: -2.4, lon: 113.9 });
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -213,6 +218,28 @@ export default function AseanGeoMap({
       .filter(Boolean);
   }, [projection, showGrid, focusedView, countryPlants, selectedCountry]);
 
+  // Convex Hull GIS Zone Polygon enclosing the selected country's active power-plant points
+  const zonePolygon = useMemo(() => {
+    if (!projection || !showZonePolygon || countryPlants.length < 3) return null;
+    const projectedPts = countryPlants
+      .map((p) => {
+        const pt = projection([p.lon, p.lat]);
+        return pt ? { x: pt[0], y: pt[1], lon: p.lon, lat: p.lat } : null;
+      })
+      .filter(Boolean);
+    const hull = computeConvexHull(projectedPts);
+    if (hull.length < 3) return null;
+    const pointsAttr = hull.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+    const totalMw = countryPlants.reduce((acc, p) => acc + safeVal(p.capacity_mw), 0);
+    return {
+      hull,
+      pointsAttr,
+      areaKm2: estimateHullAreaKm2(hull),
+      count: countryPlants.length,
+      totalMw
+    };
+  }, [projection, showZonePolygon, countryPlants]);
+
   // Convert screen clientX/clientY to SVG viewBox coords
   const screenToSvg = useCallback((clientX, clientY) => {
     if (!svgRef.current) return null;
@@ -327,6 +354,7 @@ export default function AseanGeoMap({
     setFocusedView(false);
     setSelectedPlant(null);
     setActiveCorridor(null);
+    setZoneSelected(false);
   }, []);
 
   const handleCountryClick = useCallback(
@@ -334,6 +362,7 @@ export default function AseanGeoMap({
       onSelectCountry(code);
       setSelectedPlant(null);
       setActiveCorridor(null);
+      setZoneSelected(false);
       zoomToCountry(code);
     },
     [onSelectCountry, zoomToCountry]
@@ -441,6 +470,7 @@ export default function AseanGeoMap({
         if (layerMenuOpen) setLayerMenuOpen(false);
         else if (selectedPlant) setSelectedPlant(null);
         else if (activeCorridor) setActiveCorridor(null);
+        else if (zoneSelected) setZoneSelected(false);
         else if (isFullscreen && !document.fullscreenElement) setIsFullscreen(false);
       }
     };
@@ -457,7 +487,7 @@ export default function AseanGeoMap({
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onPointerOutside);
     };
-  }, [isFullscreen, selectedPlant, activeCorridor, layerMenuOpen]);
+  }, [isFullscreen, selectedPlant, activeCorridor, zoneSelected, layerMenuOpen]);
 
   // Adaptive Lat/Lon degree tick labels matching current zoom step
   const { lonLabels, latLabels } = useMemo(() => {
@@ -539,7 +569,14 @@ export default function AseanGeoMap({
   const pinInv = 1 / Math.pow(camera.k, 0.88);
   const strokeInv = 1 / Math.pow(camera.k, 0.82);
 
-  const activeLayerCount = [showGrid, showTowers, showTowerLabels, showBubbles].filter(Boolean).length;
+  const activeLayerCount = [
+    showCountryPolygons,
+    showZonePolygon,
+    showTowers,
+    showGrid,
+    showTowerLabels,
+    showBubbles
+  ].filter(Boolean).length;
 
   return (
     <section
@@ -607,6 +644,39 @@ export default function AseanGeoMap({
                 >
                   <button
                     type="button"
+                    id="btn-toggle-polygons"
+                    className={`layer-option${showCountryPolygons ? " is-on" : ""}`}
+                    aria-pressed={showCountryPolygons}
+                    onClick={() => setShowCountryPolygons((prev) => !prev)}
+                  >
+                    <span>Poligon Negara (Choropleth)</span>
+                    <span className="layer-switch" aria-hidden="true" />
+                  </button>
+
+                  <button
+                    type="button"
+                    id="btn-toggle-zone"
+                    className={`layer-option${showZonePolygon ? " is-on" : ""}`}
+                    aria-pressed={showZonePolygon}
+                    onClick={() => setShowZonePolygon((prev) => !prev)}
+                  >
+                    <span>Poligon Zona Pembangkit</span>
+                    <span className="layer-switch" aria-hidden="true" />
+                  </button>
+
+                  <button
+                    type="button"
+                    id="btn-toggle-towers"
+                    className={`layer-option${showTowers ? " is-on" : ""}`}
+                    aria-pressed={showTowers}
+                    onClick={() => setShowTowers((prev) => !prev)}
+                  >
+                    <span>Point Pembangkit ({visibleTowers.length})</span>
+                    <span className="layer-switch" aria-hidden="true" />
+                  </button>
+
+                  <button
+                    type="button"
                     id="btn-toggle-grid"
                     className={`layer-option${showGrid ? " is-on" : ""}`}
                     aria-pressed={showGrid}
@@ -618,23 +688,12 @@ export default function AseanGeoMap({
 
                   <button
                     type="button"
-                    id="btn-toggle-towers"
-                    className={`layer-option${showTowers ? " is-on" : ""}`}
-                    aria-pressed={showTowers}
-                    onClick={() => setShowTowers((prev) => !prev)}
-                  >
-                    <span>Menara SUTET ({visibleTowers.length})</span>
-                    <span className="layer-switch" aria-hidden="true" />
-                  </button>
-
-                  <button
-                    type="button"
                     id="btn-toggle-labels"
                     className={`layer-option${showTowerLabels ? " is-on" : ""}`}
                     aria-pressed={showTowerLabels}
                     onClick={() => setShowTowerLabels((prev) => !prev)}
                   >
-                    <span>Label Nama Titik</span>
+                    <span>Label Nama Point</span>
                     <span className="layer-switch" aria-hidden="true" />
                   </button>
 
@@ -737,7 +796,9 @@ export default function AseanGeoMap({
                 const code = feature.properties.country;
                 const row = yearMap.get(code);
                 const val = row ? row[activeMetric] : null;
-                const fill = getChoroplethColor(val, minVal, maxVal);
+                const fill = showCountryPolygons
+                  ? getChoroplethColor(val, minVal, maxVal)
+                  : "rgba(9, 21, 38, 0.35)";
                 const isSelected = code === selectedCountry;
                 const isHovered = code === hoveredCountry;
                 const isDimmed = focusedView && !isSelected;
@@ -771,6 +832,49 @@ export default function AseanGeoMap({
                   />
                 );
               })}
+
+              {/* GIS Convex Hull Zone Polygon enclosing active country's power plant points */}
+              {zonePolygon && (
+                <g
+                  className={`zone-polygon-group${zoneSelected ? " is-active" : ""}`}
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`Poligon zona pembangkit ${countryLabel(selectedCountry)}, ${zonePolygon.count} point, luas ${formatNum(zonePolygon.areaKm2, 0)} km persegi`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedPlant(null);
+                    setActiveCorridor(null);
+                    setZoneSelected((prev) => !prev);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelectedPlant(null);
+                      setActiveCorridor(null);
+                      setZoneSelected((prev) => !prev);
+                    }
+                  }}
+                >
+                  <polygon
+                    points={zonePolygon.pointsAttr}
+                    className="zone-polygon-shape"
+                    style={{
+                      strokeWidth: (zoneSelected ? 2.2 : 1.5) * strokeInv,
+                      strokeDasharray: `${5 * strokeInv} ${4 * strokeInv}`
+                    }}
+                  />
+                  {zonePolygon.hull.map((v, idx) => (
+                    <circle
+                      key={`hull-v-${idx}`}
+                      cx={v.x}
+                      cy={v.y}
+                      r={2.8 * pinInv}
+                      className="zone-polygon-vertex"
+                      pointerEvents="none"
+                    />
+                  ))}
+                </g>
+              )}
 
               {/* Optional Proportional TWh Bubbles */}
               {showBubbles &&
@@ -1108,6 +1212,32 @@ export default function AseanGeoMap({
               Neraca Produksi vs. Permintaan ({selectedYear})
             </div>
           </div>
+        ) : zoneSelected && zonePolygon ? (
+          <div className="plant-inspector" id="zone-inspector" aria-live="polite">
+            <div className="plant-inspector-head">
+              <div>
+                <span className="plant-type-tag is-clean">Poligon Zona GIS</span>
+                <strong className="plant-name">
+                  Klaster Pembangkit {countryLabel(selectedCountry)}
+                </strong>
+              </div>
+              <button
+                type="button"
+                className="plant-close-btn"
+                aria-label="Tutup info poligon zona"
+                onClick={() => setZoneSelected(false)}
+              >
+                x
+              </button>
+            </div>
+            <div className="plant-inspector-meta mono">
+              <span>{zonePolygon.count} Point</span>
+              <span>{formatNum(zonePolygon.totalMw, 0)} MW</span>
+            </div>
+            <div className="plant-inspector-coords mono">
+              Luas Poligon: ~{formatNum(zonePolygon.areaKm2, 0)} km² ({zonePolygon.hull.length} titik sudut)
+            </div>
+          </div>
         ) : (
           hoveredRow && (
             <div className="geo-hover-pill" aria-live="polite">
@@ -1315,7 +1445,20 @@ export default function AseanGeoMap({
         </div>
 
         <div className="geo-legend">
-          <span className="geo-legend-label">{metricInfo.title}</span>
+          <div className="geo-gis-legend">
+            <span className="gis-key">
+              <span className="gis-swatch gis-swatch-poly" aria-hidden="true" />
+              Poligon
+            </span>
+            <span className="gis-key">
+              <span className="gis-swatch gis-swatch-zone" aria-hidden="true" />
+              Zona
+            </span>
+            <span className="gis-key">
+              <span className="gis-swatch gis-swatch-point" aria-hidden="true" />
+              Point
+            </span>
+          </div>
           <div className="geo-legend-scale">
             <span className="mono">
               {formatNum(minVal, metricInfo.decimals)}

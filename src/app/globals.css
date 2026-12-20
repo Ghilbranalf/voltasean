@@ -840,7 +840,7 @@ h3 {
   top: calc(100% + 6px);
   left: 0;
   z-index: 30;
-  width: 248px;
+  width: 268px;
   padding: 6px;
   display: flex;
   flex-direction: column;
@@ -1046,6 +1046,30 @@ h3 {
 .geo-country.is-selected {
   stroke: var(--text-pure);
   opacity: 1;
+}
+
+/* GIS Convex Hull Zone Polygon enclosing active country's power-plant points */
+.zone-polygon-group {
+  cursor: pointer;
+}
+
+.zone-polygon-shape {
+  fill: rgba(92, 210, 255, 0.14);
+  stroke: var(--accent-blue);
+  stroke-linejoin: round;
+  transition: fill 200ms var(--ease-spring), stroke 200ms var(--ease-spring);
+}
+
+.zone-polygon-group:hover .zone-polygon-shape,
+.zone-polygon-group.is-active .zone-polygon-shape {
+  fill: rgba(92, 210, 255, 0.24);
+  stroke: var(--text-pure);
+}
+
+.zone-polygon-vertex {
+  fill: var(--accent-blue);
+  stroke: var(--bg-canvas);
+  stroke-width: 1;
 }
 
 .geo-degree-text {
@@ -1749,9 +1773,52 @@ h3 {
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
-  font-size: 0.78rem;
+  gap: 10px;
+  font-size: 0.76rem;
   color: var(--text-secondary);
+}
+
+.geo-gis-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.gis-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.gis-swatch {
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.gis-swatch-poly {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background-color: #2363c7;
+  border: 1px solid var(--accent-blue);
+}
+
+.gis-swatch-zone {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background-color: rgba(92, 210, 255, 0.2);
+  border: 1px dashed var(--accent-blue);
+}
+
+.gis-swatch-point {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--tower-clean-badge);
+  border: 1.5px solid var(--bg-canvas);
+  box-shadow: 0 0 0 1px var(--accent-blue);
 }
 
 .geo-legend-scale {
