@@ -15,7 +15,9 @@ Aplikasi dashboard visualisasi data interaktif berbasis web menggunakan **React 
 
 ## Sumber & Deskripsi Dataset
 
-- **Sumber Dataset:** [Our World in Data Energy Dataset (`owid/energy-data`)](https://github.com/owid/energy-data), yang mengompilasi data resmi dari **Ember Yearly Electricity Data** dan **Energy Institute Statistical Review of World Energy**.
+- **Sumber Dataset:**
+  - [Our World in Data Energy Dataset (`owid/energy-data`)](https://github.com/owid/energy-data) (Ember Yearly Electricity Data & Energy Institute Statistical Review, 10 negara ASEAN 2015-2024).
+  - [Global Power Plant Database (World Resources Institute / WRI)](https://github.com/wri/global-power-plant-database) untuk 273 titik koordinat nyata pembangkit listrik (`latitude`, `longitude`, kapasitas MW, dan jenis bahan bakar) di 10 negara ASEAN.
 - **Cakupan Data:** 10 negara ASEAN (Brunei Darussalam, Filipina, Indonesia, Kamboja, Laos, Malaysia, Myanmar, Singapura, Thailand, dan Vietnam) selama rentang tahun **2015-2024** (total 100 baris observasi tahunan).
 - **Berkas Data Lokal:** Tersedia pada folder [`public/data/asean-energy-2015-2024.json`](public/data/asean-energy-2015-2024.json) dan [`public/data/asean-energy-2015-2024.csv`](public/data/asean-energy-2015-2024.csv) (dapat diunduh langsung melalui tombol **Unduh CSV** di dashboard).
 - **Atribut Utama yang Digunakan:**
@@ -33,7 +35,8 @@ Dashboard menyediakan **Timeline Scrubber & tombol Play/Pause (2015-2024)** sert
 - **Komponen:** `src/components/AseanGeoMap.jsx` (`d3-geo` Mercator + batas negara Natural Earth 1:50m di `public/data/asean-geo.json`).
 - **Fitur Utama:**
   - **Tampilan Full-Width & Mode Layar Penuh (`Layar Penuh`)** untuk eksplorasi peta maksimal.
-  - **Auto-Zoom Halus ke Negara Terpilih** saat mengklik negara di peta (termasuk zoom presisi ke Singapura & Brunei), dilengkapi tombol `+`, `-`, **drag-to-pan**, dan tombol **ASEAN Full**.
+  - **Auto-Zoom Fokus 1 Negara & Titik Menara Listrik Nyata (WRI):** Klik negara untuk zoom dekat (negara sekitar meredup halus) dan menampilkan **273 titik menara/pembangkit listrik asli** di seluruh ASEAN dengan filter `Semua / Hijau / Fosil` serta kartu inspeksi nama pembangkit, kapasitas (MW), dan koordinat persisnya.
+  - **Sistem Koordinat Latitude & Longitude Real-Time:** Dilengkapi grid graticule dinamis (`10°` / `5°`), label derajat di tepi peta (`95°E` hingga `140°E`, `25°N` hingga `10°S`), crosshair target, serta pembacaan `LAT / LON` real-time mengikuti kursor dan menara terpilih.
   - **6 Layer Data Choropleth:** Terbarukan (%), Total Listrik (TWh), Listrik per Kapita (kWh/orang), Ketergantungan Batu Bara (%), Emisi GRK Listrik (MtCO2e), dan Intensitas Karbon (gCO2/kWh).
   - **Overlay Gelembung Kapasitas (TWh):** Menampilkan lingkaran proporsional skala pembangkitan listrik di atas peta choropleth agar dua dimensi data terbaca bersamaan.
   - **Timeline Player Play/Pause (2015-2024)** & panel telemetri negara langsung di panggung peta.

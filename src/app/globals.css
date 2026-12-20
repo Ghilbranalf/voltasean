@@ -363,12 +363,13 @@ body {
 .geo-title-wrap {
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .geo-main-title {
   margin: 0;
-  font-size: clamp(1.25rem, 2.4vw, 1.6rem);
+  font-size: clamp(1.25rem, 2.4vw, 1.55rem);
   line-height: 1.15;
   letter-spacing: -0.02em;
   font-weight: 700;
@@ -380,8 +381,17 @@ body {
   background-color: var(--bg-control);
   border: 1px solid var(--border-card-strong);
   color: var(--accent-blue);
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 600;
+}
+
+.geo-coord-live {
+  padding: 4px 10px;
+  border-radius: var(--radius-control);
+  background-color: rgba(4, 7, 11, 0.9);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
 }
 
 .geo-layer-strip {
@@ -511,16 +521,163 @@ body {
 .geo-country {
   stroke: rgba(140, 215, 255, 0.38);
   cursor: pointer;
-  transition: fill 220ms ease, stroke 140ms ease;
+  transition: fill 220ms ease, stroke 140ms ease, opacity 260ms ease;
+}
+
+.geo-country.is-dimmed {
+  opacity: 0.26;
 }
 
 .geo-country:hover,
 .geo-country.is-hovered {
   stroke: #8be0ff;
+  opacity: 1;
 }
 
 .geo-country.is-selected {
   stroke: #ffffff;
+  opacity: 1;
+}
+
+/* Cartographic Latitude / Longitude Frame Labels */
+.geo-degree-text {
+  fill: rgba(169, 193, 217, 0.82);
+  font-size: 10.5px;
+  paint-order: stroke;
+  stroke: #04070b;
+  stroke-width: 3px;
+}
+
+/* Power Plant Transmission Tower Pins */
+.tower-crosshair line {
+  stroke: rgba(92, 210, 255, 0.42);
+  stroke-dasharray: 4 4;
+}
+
+.power-tower-pin {
+  cursor: pointer;
+}
+
+.tower-hit {
+  fill: transparent;
+}
+
+.power-tower-pin.is-clean .tower-base {
+  fill: rgba(92, 210, 255, 0.32);
+  stroke: #5cd2ff;
+  stroke-width: 1.2;
+}
+
+.power-tower-pin.is-clean .tower-glyph {
+  fill: none;
+  stroke: #8be0ff;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.power-tower-pin.is-fossil .tower-base {
+  fill: rgba(110, 140, 232, 0.32);
+  stroke: #7b9cff;
+  stroke-width: 1.2;
+}
+
+.power-tower-pin.is-fossil .tower-glyph {
+  fill: none;
+  stroke: #a6beff;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.power-tower-pin:hover .tower-glyph,
+.power-tower-pin.is-active .tower-glyph {
+  stroke: #ffffff;
+  stroke-width: 1.9;
+}
+
+.power-tower-pin.is-active .tower-base {
+  fill: rgba(92, 210, 255, 0.58);
+  stroke: #ffffff;
+  stroke-width: 1.8;
+}
+
+/* Floating Power Plant Inspector Card */
+.plant-inspector {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 15;
+  width: min(300px, calc(100% - 24px));
+  padding: 12px 14px;
+  background-color: rgba(4, 7, 11, 0.96);
+  border: 1px solid var(--accent-blue);
+  border-radius: 14px;
+}
+
+.plant-inspector-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.plant-type-tag {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.plant-type-tag.is-clean {
+  background-color: rgba(92, 210, 255, 0.18);
+  color: var(--accent-blue);
+}
+
+.plant-type-tag.is-fossil {
+  background-color: rgba(110, 140, 232, 0.22);
+  color: #a6beff;
+}
+
+.plant-name {
+  display: block;
+  font-size: 0.92rem;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.plant-close-btn {
+  min-width: 32px;
+  min-height: 32px;
+  background-color: var(--bg-control);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-control);
+  font-family: var(--font-mono), monospace;
+  cursor: pointer;
+}
+
+.plant-close-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--accent-blue);
+}
+
+.plant-inspector-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  color: var(--accent-blue);
+  margin-bottom: 4px;
+}
+
+.plant-inspector-coords {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
 }
 
 .geo-bubble {
@@ -563,6 +720,11 @@ body {
 .geo-map-label.is-selected {
   fill: #ffffff;
   font-weight: 700;
+}
+
+.geo-map-label.is-dimmed,
+.geo-marker.is-dimmed {
+  opacity: 0.3;
 }
 
 .geo-hover-pill {
@@ -712,6 +874,125 @@ body {
   font-size: 0.7rem;
   color: var(--text-muted);
   margin-bottom: 2px;
+}
+
+/* Power Tower Directory inside Right Telemetry Dock */
+.tower-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.tower-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.tower-section-title {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.tower-filter-group {
+  display: flex;
+  gap: 4px;
+}
+
+.mini-tab {
+  min-height: 28px;
+  padding: 0 9px;
+  background-color: var(--bg-control);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-pill);
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mini-tab.is-active {
+  background-color: var(--accent-blue);
+  color: var(--text-on-accent);
+  border-color: var(--accent-blue);
+  font-weight: 700;
+}
+
+.tower-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.tower-list-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  background-color: var(--bg-control);
+  color: var(--text-primary);
+  border: 1px solid rgba(92, 210, 255, 0.12);
+  border-radius: var(--radius-control);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tower-list-btn:hover,
+.tower-list-btn.is-active {
+  border-color: var(--accent-blue);
+  background-color: var(--bg-row-active);
+}
+
+.tower-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.tower-dot.is-clean {
+  background-color: var(--semantic-clean);
+}
+
+.tower-dot.is-fossil {
+  background-color: var(--semantic-fossil);
+}
+
+.tower-list-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tower-list-name {
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tower-list-coord {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.tower-list-mw {
+  font-size: 0.74rem;
+  color: var(--accent-blue);
+  font-weight: 600;
+  flex-shrink: 0;
 }
 
 .quick-chip-grid {
@@ -1368,7 +1649,8 @@ body {
     max-width: calc(100% - 340px);
   }
 
-  .geo-hover-pill {
+  .geo-hover-pill,
+  .plant-inspector {
     top: 108px;
     left: 24px;
   }

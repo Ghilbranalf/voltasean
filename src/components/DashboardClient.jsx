@@ -1,7 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { DATA_URL, GEO_URL, DEFAULT_COUNTRY, DEFAULT_YEAR } from "../lib/energyUtils";
+import {
+  DATA_URL,
+  GEO_URL,
+  PLANTS_URL,
+  DEFAULT_COUNTRY,
+  DEFAULT_YEAR
+} from "../lib/energyUtils";
 import Navbar from "./Navbar";
 import AseanGeoMap from "./AseanGeoMap";
 import TrendLineChart from "./TrendLineChart";
@@ -13,6 +19,7 @@ import FooterBanner from "./FooterBanner";
 export default function DashboardClient() {
   const [rows, setRows] = useState([]);
   const [geoData, setGeoData] = useState(null);
+  const [plants, setPlants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -32,22 +39,26 @@ export default function DashboardClient() {
     setLoading(true);
     setErrorMsg("");
     try {
-      const [dataRes, geoRes] = await Promise.all([
+      const [dataRes, geoRes, plantsRes] = await Promise.all([
         fetch(DATA_URL, { cache: "no-cache" }),
-        fetch(GEO_URL, { cache: "no-cache" })
+        fetch(GEO_URL, { cache: "no-cache" }),
+        fetch(PLANTS_URL, { cache: "no-cache" })
       ]);
-      if (!dataRes.ok) {
-        throw new Error(`HTTP ${dataRes.status} saat mengambil dataset`);
-      }
-      if (!geoRes.ok) {
-        throw new Error(`HTTP ${geoRes.status} saat mengambil peta GeoJSON`);
-      }
-      const [data, geo] = await Promise.all([dataRes.json(), geoRes.json()]);
+      if (!dataRes.ok) throw new Error(`HTTP ${dataRes.status} saat mengambil dataset`);
+      if (!geoRes.ok) throw new Error(`HTTP ${geoRes.status} saat mengambil peta GeoJSON`);
+      if (!plantsRes.ok) throw new Error(`HTTP ${plantsRes.status} saat mengambil titik pembangkit`);
+
+      const [data, geo, plantList] = await Promise.all([
+        dataRes.json(),
+        geoRes.json(),
+        plantsRes.json()
+      ]);
       if (!Array.isArray(data) || data.length === 0) {
         throw new Error("Dataset kosong atau format JSON tidak sesuai.");
       }
       setRows(data);
       setGeoData(geo);
+      setPlants(Array.isArray(plantList) ? plantList : []);
     } catch (err) {
       setErrorMsg(`Gagal memuat data (${err.message}). Coba muat ulang.`);
     } finally {
@@ -124,7 +135,7 @@ export default function DashboardClient() {
         {loading && (
           <div className="container main-content">
             <div id="state-loading" className="status-panel" role="status" aria-live="polite">
-              <p className="status-title">Memuat peta geospasial &amp; data ASEAN...</p>
+              <p className="status-title">Memuat peta geospasial &amp; 273 titik pembangkit ASEAN...</p>
             </div>
           </div>
         )}
@@ -148,9 +159,9 @@ export default function DashboardClient() {
 
         {!loading && !errorMsg && rows.length > 0 && (
           <div id="dashboard-body">
-            {/* Full-Width Interactive Geospatial Hero Stage */}
             <AseanGeoMap
               geoData={geoData}
+              plants={plants}
               rows={rows}
               selectedCountry={selectedCountry}
               selectedYear={selectedYear}
@@ -168,7 +179,6 @@ export default function DashboardClient() {
               onResetAll={handleReset}
             />
 
-            {/* Analytical Chart.js Suite */}
             <div className="container charts-shell">
               <TrendLineChart
                 rows={rows}

@@ -8,7 +8,9 @@ import {
   METRIC_CONFIG,
   QUICK_COUNTRIES,
   countryLabel,
+  formatCoord,
   formatNum,
+  fuelLabel,
   getChoroplethColor,
   safeVal
 } from "../lib/energyUtils";
@@ -17,10 +19,14 @@ const MAP_WIDTH = 1200;
 const MAP_HEIGHT = 640;
 
 const MIN_ZOOM = 1;
-const MAX_ZOOM = 6;
+const MAX_ZOOM = 9;
+
+const LON_TICKS = [95, 100, 105, 110, 115, 120, 125, 130, 135, 140];
+const LAT_TICKS = [-10, -5, 0, 5, 10, 15, 20, 25];
 
 export default function AseanGeoMap({
   geoData,
+  plants,
   rows,
   selectedCountry,
   selectedYear,
@@ -35,14 +41,18 @@ export default function AseanGeoMap({
   onResetAll
 }) {
   const stageRef = useRef(null);
+  const svgRef = useRef(null);
   const dragRef = useRef(null);
 
   const [hoveredCountry, setHoveredCountry] = useState(null);
-  const [showBubbles, setShowBubbles] = useState(true);
+  const [showBubbles, setShowBubbles] = useState(false);
+  const [showTowers, setShowTowers] = useState(true);
+  const [plantFilter, setPlantFilter] = useState("all"); // all | renewable | fossil
+  const [selectedPlant, setSelectedPlant] = useState(null);
+  const [cursorCoords, setCursorCoords] = useState({ lat: -2.4, lon: 113.9 });
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 
-  // Camera state: translate (x, y) in SVG coords + scale k
   const [camera, setCamera] = useState({ x: 0, y: 0, k: 1 });
   const [focusedView, setFocusedView] = useState(false);
 
@@ -73,39 +83,73 @@ export default function AseanGeoMap({
     };
   }, [yearMap, activeMetric]);
 
-  const { projection, pathGen, graticulePath } = useMemo(() => {
-    if (!geoData) return { projection: null, pathGen: null, graticulePath: "" };
-    // Fit ASEAN cleanly into the left-center ~74% of the wide canvas so right telemetry card never covers countries
+  const { projection, pathGen, graticuleMajor, graticuleMinor } = useMemo(() => {
+    if (!geoData) {
+      return { projection: null, pathGen: null, graticuleMajor: "", graticuleMinor: "" };
+    }
     const proj = geoMercator().fitExtent(
       [
-        [44, 72],
-        [MAP_WIDTH - 340, MAP_HEIGHT - 86]
+        [56, 76],
+        [MAP_WIDTH - 348, MAP_HEIGHT - 92]
       ],
       geoData
     );
     const gen = geoPath(proj);
-    const grat = geoGraticule().step([8, 8])();
+    const major = geoGraticule().step([10, 10])();
+    const minor = geoGraticule().step([5, 5])();
     return {
       projection: proj,
       pathGen: gen,
-      graticulePath: gen(grat) || ""
+      graticuleMajor: gen(major) || "",
+      graticuleMinor: gen(minor) || ""
     };
   }, [geoData]);
 
-  // Smooth zoom-to-country calculator
+  // Filter power plants for the map
+  const countryPlants = useMemo(() => {
+    return plants
+      .filter((p) => p.country === selectedCountry)
+      .filter((p) => {
+        if (plantFilter === "renewable") return p.isRenewable;
+        if (plantFilter === "fossil") return !p.isRenewable;
+        return true;
+      })
+      .sort((a, b) => b.capacity_mw - a.capacity_mw);
+  }, [plants, selectedCountry, plantFilter]);
+
+  // Visible power towers: when zoomed into a country show all its filtered towers; in ASEAN Full show flagship towers across ASEAN if enabled
+  const visibleTowers = useMemo(() => {
+    if (!showTowers) return [];
+    if (focusedView) {
+      return countryPlants;
+    }
+    // In full ASEAN overview, display top 6 flagship plants per country so the grid feels alive immediately
+    const grouped = new Map();
+    plants.forEach((p) => {
+      if (plantFilter === "renewable" && !p.isRenewable) return;
+      if (plantFilter === "fossil" && p.isRenewable) return;
+      const arr = grouped.get(p.country) || [];
+      if (arr.length < (p.country === selectedCountry ? 12 : 4)) {
+        arr.push(p);
+        grouped.set(p.country, arr);
+      }
+    });
+    return [...grouped.values()].flat();
+  }, [showTowers, focusedView, countryPlants, plants, plantFilter, selectedCountry]);
+
+  // Smooth tight zoom-to-country
   const zoomToCountry = useCallback(
     (code) => {
       if (!geoData || !projection || !pathGen) return;
       const anchor = COUNTRY_ANCHORS[code];
       const feature = geoData.features.find((f) => f.properties.country === code);
 
-      // Focus target center shifted slightly left of center on desktop so right telemetry card stays clear
-      const targetCenterX = MAP_WIDTH * 0.41;
+      const targetCenterX = MAP_WIDTH * 0.4;
       const targetCenterY = MAP_HEIGHT * 0.5;
 
       let cx = targetCenterX;
       let cy = targetCenterY;
-      let k = anchor?.zoom || 2.5;
+      let k = anchor?.zoom || 2.8;
 
       if (anchor?.micro) {
         const pt = projection(anchor.coords);
@@ -119,26 +163,53 @@ export default function AseanGeoMap({
         const bh = Math.max(1, y1 - y0);
         cx = (x0 + x1) / 2;
         cy = (y0 + y1) / 2;
-        const fitK = Math.min((MAP_WIDTH * 0.52) / bw, (MAP_HEIGHT * 0.62) / bh);
-        k = Math.max(1.45, Math.min(4.6, fitK));
+        const fitK = Math.min((MAP_WIDTH * 0.56) / bw, (MAP_HEIGHT * 0.68) / bh);
+        k = Math.max(1.75, Math.min(5.8, fitK));
       }
 
       const x = targetCenterX - cx * k;
       const y = targetCenterY - cy * k;
       setCamera({ x, y, k });
       setFocusedView(true);
+      setShowTowers(true);
+      if (anchor?.coords) {
+        setCursorCoords({ lon: anchor.coords[0], lat: anchor.coords[1] });
+      }
     },
     [geoData, projection, pathGen]
+  );
+
+  // Zoom directly onto a specific power plant tower coordinate
+  const focusPlant = useCallback(
+    (plant) => {
+      if (!projection || !plant) return;
+      const pt = projection([plant.lon, plant.lat]);
+      if (!pt) return;
+      const targetCenterX = MAP_WIDTH * 0.4;
+      const targetCenterY = MAP_HEIGHT * 0.5;
+      const k = Math.max(camera.k, 3.6);
+      setCamera({
+        k,
+        x: targetCenterX - pt[0] * k,
+        y: targetCenterY - pt[1] * k
+      });
+      setFocusedView(true);
+      setSelectedPlant(plant);
+      setCursorCoords({ lat: plant.lat, lon: plant.lon });
+    },
+    [projection, camera.k]
   );
 
   const resetCamera = useCallback(() => {
     setCamera({ x: 0, y: 0, k: 1 });
     setFocusedView(false);
+    setSelectedPlant(null);
   }, []);
 
   const handleCountryClick = useCallback(
     (code) => {
       onSelectCountry(code);
+      setSelectedPlant(null);
       zoomToCountry(code);
     },
     [onSelectCountry, zoomToCountry]
@@ -151,7 +222,7 @@ export default function AseanGeoMap({
         setFocusedView(false);
         return { x: 0, y: 0, k: 1 };
       }
-      const centerX = MAP_WIDTH * 0.44;
+      const centerX = MAP_WIDTH * 0.42;
       const centerY = MAP_HEIGHT * 0.5;
       const ratio = nextK / prev.k;
       setFocusedView(true);
@@ -163,7 +234,37 @@ export default function AseanGeoMap({
     });
   }, []);
 
-  // Pointer drag-to-pan when zoomed in
+  // Track real geographic Latitude / Longitude under cursor + drag-to-pan
+  const updateCursorLatLon = useCallback(
+    (clientX, clientY) => {
+      if (!svgRef.current || !projection?.invert) return;
+      const rect = svgRef.current.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      // Map screen pixel to SVG viewBox coords considering preserveAspectRatio="xMidYMid slice"
+      const scale = Math.max(rect.width / MAP_WIDTH, rect.height / MAP_HEIGHT);
+      const renderedW = MAP_WIDTH * scale;
+      const renderedH = MAP_HEIGHT * scale;
+      const offsetX = (rect.width - renderedW) / 2;
+      const offsetY = (rect.height - renderedH) / 2;
+
+      const svgX = (clientX - rect.left - offsetX) / scale;
+      const svgY = (clientY - rect.top - offsetY) / scale;
+
+      const mapX = (svgX - camera.x) / camera.k;
+      const mapY = (svgY - camera.y) / camera.k;
+
+      const inverted = projection.invert([mapX, mapY]);
+      if (inverted && !Number.isNaN(inverted[0]) && !Number.isNaN(inverted[1])) {
+        setCursorCoords({
+          lon: Number(inverted[0].toFixed(3)),
+          lat: Number(inverted[1].toFixed(3))
+        });
+      }
+    },
+    [projection, camera]
+  );
+
   const handlePointerDown = (e) => {
     if (e.target.closest("button, input, select")) return;
     if (camera.k <= 1.01) return;
@@ -178,12 +279,12 @@ export default function AseanGeoMap({
   };
 
   const handlePointerMove = (e) => {
-    if (!dragRef.current || !stageRef.current) return;
-    const rect = stageRef.current.getBoundingClientRect();
-    const scaleX = MAP_WIDTH / Math.max(1, rect.width);
-    const scaleY = MAP_HEIGHT / Math.max(1, rect.height);
-    const dx = (e.clientX - dragRef.current.startX) * scaleX;
-    const dy = (e.clientY - dragRef.current.startY) * scaleY;
+    updateCursorLatLon(e.clientX, e.clientY);
+    if (!dragRef.current || !svgRef.current) return;
+    const rect = svgRef.current.getBoundingClientRect();
+    const scale = Math.max(rect.width / MAP_WIDTH, rect.height / MAP_HEIGHT);
+    const dx = (e.clientX - dragRef.current.startX) / scale;
+    const dy = (e.clientY - dragRef.current.startY) / scale;
     if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
       dragRef.current.moved = true;
     }
@@ -199,7 +300,6 @@ export default function AseanGeoMap({
     setIsDragging(false);
   };
 
-  // Fullscreen API + Escape fallback
   const toggleFullscreen = useCallback(async () => {
     const el = stageRef.current;
     if (!el) return;
@@ -219,12 +319,11 @@ export default function AseanGeoMap({
   }, []);
 
   useEffect(() => {
-    const onFsChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
-    };
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
     const onKey = (e) => {
-      if (e.key === "Escape" && isFullscreen && !document.fullscreenElement) {
-        setIsFullscreen(false);
+      if (e.key === "Escape") {
+        if (selectedPlant) setSelectedPlant(null);
+        else if (isFullscreen && !document.fullscreenElement) setIsFullscreen(false);
       }
     };
     document.addEventListener("fullscreenchange", onFsChange);
@@ -233,7 +332,31 @@ export default function AseanGeoMap({
       document.removeEventListener("fullscreenchange", onFsChange);
       document.removeEventListener("keydown", onKey);
     };
-  }, [isFullscreen]);
+  }, [isFullscreen, selectedPlant]);
+
+  // Compute screen-projected Lat/Lon degree tick labels along the map frame
+  const lonLabels = useMemo(() => {
+    if (!projection) return [];
+    return LON_TICKS.map((lon) => {
+      const pt = projection([lon, 0]);
+      if (!pt) return null;
+      const sx = pt[0] * camera.k + camera.x;
+      if (sx < 40 || sx > MAP_WIDTH - 340) return null;
+      return { lon, x: sx, text: `${lon}°E` };
+    }).filter(Boolean);
+  }, [projection, camera]);
+
+  const latLabels = useMemo(() => {
+    if (!projection) return [];
+    return LAT_TICKS.map((lat) => {
+      const pt = projection([105, lat]);
+      if (!pt) return null;
+      const sy = pt[1] * camera.k + camera.y;
+      if (sy < 95 || sy > MAP_HEIGHT - 95) return null;
+      const label = lat === 0 ? "0°" : lat > 0 ? `${lat}°N` : `${Math.abs(lat)}°S`;
+      return { lat, y: sy, text: label };
+    }).filter(Boolean);
+  }, [projection, camera]);
 
   const activeData = yearMap.get(selectedCountry) || null;
   const prevData = useMemo(
@@ -269,6 +392,12 @@ export default function AseanGeoMap({
   const fosPct = activeData ? Math.min(100, Math.max(0, safeVal(activeData.fossil_share_elec))) : 0;
   const hoveredRow = hoveredCountry ? yearMap.get(hoveredCountry) : null;
 
+  // Selected power plant projected coords for crosshair
+  const selectedPlantPt = useMemo(() => {
+    if (!selectedPlant || !projection) return null;
+    return projection([selectedPlant.lon, selectedPlant.lat]);
+  }, [selectedPlant, projection]);
+
   return (
     <section
       id="peta"
@@ -276,7 +405,7 @@ export default function AseanGeoMap({
       className={`geo-hero-stage${isFullscreen ? " is-fullscreen" : ""}`}
       aria-labelledby="heading-geo"
     >
-      {/* Top Overlay Bar: Title, 6 Layer Pills, Bubble Overlay, Camera Controls */}
+      {/* Top Overlay Bar */}
       <div className="geo-top-bar">
         <div className="geo-top-left">
           <div className="geo-title-wrap">
@@ -284,6 +413,9 @@ export default function AseanGeoMap({
               Peta Energi ASEAN
             </h1>
             <span className="geo-year-pill mono">{selectedYear}</span>
+            <span className="geo-coord-live mono" id="live-lat-lon" aria-label="Koordinat garis lintang dan bujur">
+              LAT {formatCoord(cursorCoords.lat, "N", "S", 2)} | LON {formatCoord(cursorCoords.lon, "E", "W", 2)}
+            </span>
           </div>
 
           <div className="geo-layer-strip" role="group" aria-label="Pilih lapisan data peta">
@@ -298,6 +430,16 @@ export default function AseanGeoMap({
                 {cfg.shortLabel}
               </button>
             ))}
+
+            <button
+              type="button"
+              id="btn-toggle-towers"
+              className={`layer-pill layer-pill-toggle${showTowers ? " is-active" : ""}`}
+              aria-pressed={showTowers}
+              onClick={() => setShowTowers((prev) => !prev)}
+            >
+              Menara Listrik ({visibleTowers.length})
+            </button>
 
             <button
               type="button"
@@ -361,14 +503,15 @@ export default function AseanGeoMap({
         onPointerLeave={handlePointerUp}
       >
         {!geoData || !pathGen ? (
-          <div className="geo-placeholder">Memuat peta vektor 1:50m ASEAN...</div>
+          <div className="geo-placeholder">Memuat peta vektor 1:50m &amp; menara listrik ASEAN...</div>
         ) : (
           <svg
+            ref={svgRef}
             viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
             preserveAspectRatio="xMidYMid slice"
             className="geo-svg"
             role="img"
-            aria-label={`Peta interaktif ${metricInfo.title} 10 negara ASEAN tahun ${selectedYear}`}
+            aria-label={`Peta interaktif ${metricInfo.title} dan titik pembangkit listrik 10 negara ASEAN tahun ${selectedYear}`}
           >
             <g
               className={`geo-camera-layer${isDragging ? " no-transition" : ""}`}
@@ -376,8 +519,14 @@ export default function AseanGeoMap({
                 transform: `translate(${camera.x}px, ${camera.y}px) scale(${camera.k})`
               }}
             >
-              <path d={graticulePath} className="geo-graticule" />
+              {/* Cartographic Latitude / Longitude Graticule */}
+              <path
+                d={focusedView ? graticuleMinor : graticuleMajor}
+                className="geo-graticule"
+                style={{ strokeWidth: 0.75 / Math.sqrt(camera.k) }}
+              />
 
+              {/* 10 ASEAN Country Polygons */}
               {geoData.features.map((feature) => {
                 const code = feature.properties.country;
                 const row = yearMap.get(code);
@@ -385,15 +534,16 @@ export default function AseanGeoMap({
                 const fill = getChoroplethColor(val, minVal, maxVal);
                 const isSelected = code === selectedCountry;
                 const isHovered = code === hoveredCountry;
+                const isDimmed = focusedView && !isSelected;
 
                 return (
                   <path
                     key={code}
                     d={pathGen(feature) || ""}
                     fill={fill}
-                    className={`geo-country${isSelected ? " is-selected" : ""}${isHovered ? " is-hovered" : ""}`}
+                    className={`geo-country${isSelected ? " is-selected" : ""}${isHovered ? " is-hovered" : ""}${isDimmed ? " is-dimmed" : ""}`}
                     style={{
-                      strokeWidth: (isSelected ? 2.2 : isHovered ? 1.7 : 0.85) / Math.sqrt(camera.k)
+                      strokeWidth: (isSelected ? 2.4 : isHovered ? 1.7 : 0.85) / Math.sqrt(camera.k)
                     }}
                     tabIndex={0}
                     role="button"
@@ -416,7 +566,7 @@ export default function AseanGeoMap({
                 );
               })}
 
-              {/* Proportional TWh Capacity Bubbles Overlay */}
+              {/* Optional Proportional TWh Bubbles */}
               {showBubbles &&
                 projection &&
                 Object.entries(COUNTRY_ANCHORS).map(([code, anchor]) => {
@@ -444,49 +594,104 @@ export default function AseanGeoMap({
                   );
                 })}
 
-              {/* Micro-state ring markers + crisp country labels */}
+              {/* Crosshair Lines for Selected Power Tower */}
+              {selectedPlantPt && (
+                <g className="tower-crosshair" pointerEvents="none">
+                  <line
+                    x1={0}
+                    y1={selectedPlantPt[1]}
+                    x2={MAP_WIDTH}
+                    y2={selectedPlantPt[1]}
+                    style={{ strokeWidth: 0.9 / Math.sqrt(camera.k) }}
+                  />
+                  <line
+                    x1={selectedPlantPt[0]}
+                    y1={0}
+                    x2={selectedPlantPt[0]}
+                    y2={MAP_HEIGHT}
+                    style={{ strokeWidth: 0.9 / Math.sqrt(camera.k) }}
+                  />
+                </g>
+              )}
+
+              {/* Real WRI Power Plant & Transmission Tower Points */}
+              {showTowers &&
+                projection &&
+                visibleTowers.map((plant) => {
+                  const pt = projection([plant.lon, plant.lat]);
+                  if (!pt) return null;
+                  const [px, py] = pt;
+                  const isSelectedPlant =
+                    selectedPlant &&
+                    selectedPlant.name === plant.name &&
+                    selectedPlant.lat === plant.lat;
+                  const inv = 1 / Math.sqrt(camera.k);
+                  const sizeScale = (0.72 + Math.min(0.65, Math.sqrt(plant.capacity_mw / 1500))) * inv;
+
+                  return (
+                    <g
+                      key={`${plant.country}-${plant.name}-${plant.lat}`}
+                      className={`power-tower-pin${plant.isRenewable ? " is-clean" : " is-fossil"}${isSelectedPlant ? " is-active" : ""}`}
+                      transform={`translate(${px}, ${py})`}
+                      tabIndex={0}
+                      role="button"
+                      aria-label={`Pembangkit ${plant.name}, ${fuelLabel(plant.fuel)}, ${formatNum(plant.capacity_mw, 0)} MW, koordinat ${formatCoord(plant.lat, "N", "S", 2)}, ${formatCoord(plant.lon, "E", "W", 2)}`}
+                      onMouseEnter={() => {
+                        setSelectedPlant(plant);
+                        setCursorCoords({ lat: plant.lat, lon: plant.lon });
+                      }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (plant.country !== selectedCountry) {
+                          onSelectCountry(plant.country);
+                        }
+                        focusPlant(plant);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          focusPlant(plant);
+                        }
+                      }}
+                    >
+                      <circle r={10 * inv} className="tower-hit" />
+                      <g transform={`scale(${sizeScale})`}>
+                        {/* Halo base node */}
+                        <circle cx={0} cy={3} r={isSelectedPlant ? 6.5 : 4.2} className="tower-base" />
+                        {/* Transmission Pylon / Power Tower Glyph */}
+                        <path
+                          d="M0 -10 L-4.2 3.5 M0 -10 L4.2 3.5 M-5.2 -4.5 L5.2 -4.5 M-3.4 -0.5 L3.4 -0.5 M-2.2 -7.2 L2.2 -7.2"
+                          className="tower-glyph"
+                        />
+                      </g>
+                    </g>
+                  );
+                })}
+
+              {/* Micro-state markers + country names */}
               {projection &&
                 Object.entries(COUNTRY_ANCHORS).map(([code, anchor]) => {
                   const pt = projection(anchor.coords);
                   if (!pt) return null;
                   const [cx, cy] = pt;
-                  const row = yearMap.get(code);
-                  const val = row ? row[activeMetric] : null;
                   const isSelected = code === selectedCountry;
+                  const isDimmed = focusedView && !isSelected;
+                  const inv = 1 / Math.sqrt(camera.k);
 
                   if (anchor.micro) {
                     return (
                       <g
                         key={`marker-${code}`}
-                        className={`geo-marker${isSelected ? " is-selected" : ""}`}
-                        tabIndex={0}
-                        role="button"
-                        aria-label={`${countryLabel(code)}: ${formatNum(val, metricInfo.decimals)}${metricInfo.unit}`}
-                        onMouseEnter={() => setHoveredCountry(code)}
-                        onMouseLeave={() => setHoveredCountry(null)}
+                        className={`geo-marker${isSelected ? " is-selected" : ""}${isDimmed ? " is-dimmed" : ""}`}
                         onClick={() => handleCountryClick(code)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            handleCountryClick(code);
-                          }
-                        }}
                       >
-                        <circle cx={cx} cy={cy} r={12 / Math.sqrt(camera.k)} className="geo-marker-hit" />
-                        <circle
-                          cx={cx}
-                          cy={cy}
-                          r={(isSelected ? 6.5 : 4.5) / Math.sqrt(camera.k)}
-                          fill={getChoroplethColor(val, minVal, maxVal)}
-                          className="geo-marker-dot"
-                          style={{ strokeWidth: (isSelected ? 2.2 : 1.5) / Math.sqrt(camera.k) }}
-                        />
+                        <circle cx={cx} cy={cy} r={10 * inv} className="geo-marker-hit" />
                         <text
-                          x={cx + (anchor.labelDx || 0) / Math.sqrt(camera.k)}
-                          y={cy + (anchor.labelDy || -10) / Math.sqrt(camera.k)}
+                          x={cx + (anchor.labelDx || 0) * inv}
+                          y={cy + (anchor.labelDy || -10) * inv}
                           textAnchor={anchor.anchor || "middle"}
                           className="geo-map-label"
-                          style={{ fontSize: `${11 / Math.sqrt(camera.k)}px` }}
+                          style={{ fontSize: `${10.5 * inv}px` }}
                         >
                           {countryLabel(code)}
                         </text>
@@ -500,32 +705,89 @@ export default function AseanGeoMap({
                       x={cx}
                       y={cy}
                       textAnchor="middle"
-                      className={`geo-map-label${isSelected ? " is-selected" : ""}`}
-                      style={{ fontSize: `${(isSelected ? 12.5 : 10.5) / Math.sqrt(camera.k)}px` }}
+                      className={`geo-map-label${isSelected ? " is-selected" : ""}${isDimmed ? " is-dimmed" : ""}`}
+                      style={{ fontSize: `${(isSelected ? 12 : 10.5) * inv}px` }}
                     >
                       {countryLabel(code)}
                     </text>
                   );
                 })}
             </g>
+
+            {/* Fixed Screen-Edge Latitude & Longitude Degree Axis Labels */}
+            <g className="geo-axis-labels" pointerEvents="none">
+              {lonLabels.map((item) => (
+                <text
+                  key={`lon-${item.lon}`}
+                  x={item.x}
+                  y={MAP_HEIGHT - 12}
+                  textAnchor="middle"
+                  className="geo-degree-text mono"
+                >
+                  {item.text}
+                </text>
+              ))}
+              {latLabels.map((item) => (
+                <text
+                  key={`lat-${item.lat}`}
+                  x={10}
+                  y={item.y + 3}
+                  textAnchor="start"
+                  className="geo-degree-text mono"
+                >
+                  {item.text}
+                </text>
+              ))}
+            </g>
           </svg>
         )}
 
-        {/* Instant Hover Tooltip Badge */}
-        {hoveredRow && (
-          <div className="geo-hover-pill" aria-live="polite">
-            <strong>{countryLabel(hoveredCountry)}</strong>
-            <span className="mono text-clean">
-              {formatNum(hoveredRow[activeMetric], metricInfo.decimals)}
-              {metricInfo.unit}
-            </span>
-            <span className="mono">{formatNum(hoveredRow.electricity_generation, 1)} TWh</span>
+        {/* Active Power Plant Inspector Floating Card */}
+        {selectedPlant ? (
+          <div className="plant-inspector" id="plant-inspector" aria-live="polite">
+            <div className="plant-inspector-head">
+              <div>
+                <span
+                  className={`plant-type-tag${selectedPlant.isRenewable ? " is-clean" : " is-fossil"}`}
+                >
+                  {fuelLabel(selectedPlant.fuel)}
+                </span>
+                <strong className="plant-name">{selectedPlant.name}</strong>
+              </div>
+              <button
+                type="button"
+                className="plant-close-btn"
+                aria-label="Tutup info pembangkit"
+                onClick={() => setSelectedPlant(null)}
+              >
+                x
+              </button>
+            </div>
+            <div className="plant-inspector-meta mono">
+              <span>{formatNum(selectedPlant.capacity_mw, 1)} MW</span>
+              <span>{countryLabel(selectedPlant.country)}</span>
+            </div>
+            <div className="plant-inspector-coords mono">
+              LAT {formatCoord(selectedPlant.lat, "N", "S", 4)} | LON{" "}
+              {formatCoord(selectedPlant.lon, "E", "W", 4)}
+            </div>
           </div>
+        ) : (
+          hoveredRow && (
+            <div className="geo-hover-pill" aria-live="polite">
+              <strong>{countryLabel(hoveredCountry)}</strong>
+              <span className="mono text-clean">
+                {formatNum(hoveredRow[activeMetric], metricInfo.decimals)}
+                {metricInfo.unit}
+              </span>
+              <span className="mono">{formatNum(hoveredRow.electricity_generation, 1)} TWh</span>
+            </div>
+          )
         )}
       </div>
 
-      {/* Right Floating Live Country Telemetry Dock */}
-      <aside className="geo-telemetry-dock" aria-label="Telemetri negara terpilih">
+      {/* Right Floating Live Country Telemetry & Power Tower Directory Dock */}
+      <aside className="geo-telemetry-dock" aria-label="Telemetri dan menara pembangkit negara">
         <div className="telemetry-top">
           <div>
             <p className="metric-kicker">
@@ -575,16 +837,60 @@ export default function AseanGeoMap({
               {activeData ? `${formatNum(activeData.greenhouse_gas_emissions, 1)} Mt` : "-"}
             </strong>
           </div>
-          <div className="mini-kpi">
-            <span className="mini-kpi-label">Karbon</span>
-            <strong>
-              {activeData ? `${formatNum(activeData.carbon_intensity_elec, 0)} g` : "-"}
-            </strong>
+        </div>
+
+        {/* Power Tower Filter & Top 4 Plants Quick Locator */}
+        <div className="tower-section">
+          <div className="tower-section-head">
+            <span className="tower-section-title">
+              Titik Pembangkit ({countryPlants.length})
+            </span>
+            <div className="tower-filter-group" role="group" aria-label="Filter jenis pembangkit">
+              {[
+                { key: "all", label: "Semua" },
+                { key: "renewable", label: "Hijau" },
+                { key: "fossil", label: "Fosil" }
+              ].map((opt) => (
+                <button
+                  key={opt.key}
+                  type="button"
+                  className={`mini-tab${plantFilter === opt.key ? " is-active" : ""}`}
+                  aria-pressed={plantFilter === opt.key}
+                  onClick={() => setPlantFilter(opt.key)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="mini-kpi">
-            <span className="mini-kpi-label">Batu Bara</span>
-            <strong>{activeData ? `${formatNum(activeData.coal_share_elec, 1)}%` : "-"}</strong>
-          </div>
+
+          <ul className="tower-list" aria-label="Daftar pembangkit terbesar negara terpilih">
+            {countryPlants.slice(0, 4).map((p) => {
+              const isAct =
+                selectedPlant && selectedPlant.name === p.name && selectedPlant.lat === p.lat;
+              return (
+                <li key={`${p.name}-${p.lat}`}>
+                  <button
+                    type="button"
+                    className={`tower-list-btn${isAct ? " is-active" : ""}`}
+                    onClick={() => focusPlant(p)}
+                  >
+                    <span
+                      className={`tower-dot${p.isRenewable ? " is-clean" : " is-fossil"}`}
+                      aria-hidden="true"
+                    />
+                    <span className="tower-list-info">
+                      <span className="tower-list-name">{p.name}</span>
+                      <span className="tower-list-coord mono">
+                        {formatCoord(p.lat, "N", "S", 2)}, {formatCoord(p.lon, "E", "W", 2)}
+                      </span>
+                    </span>
+                    <span className="tower-list-mw mono">{formatNum(p.capacity_mw, 0)} MW</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         </div>
 
         <div className="quick-chip-grid">
@@ -602,13 +908,14 @@ export default function AseanGeoMap({
         </div>
 
         <div className="dock-footer-row">
-          <span className="mono dock-avg">Rata-rata ASEAN: {formatNum(aseanAvgCarbon, 0)} g/kWh</span>
+          <span className="mono dock-avg">ASEAN: {formatNum(aseanAvgCarbon, 0)} g/kWh</span>
           <button
             type="button"
             id="btn-reset-filter"
             className="dock-reset-btn"
             onClick={() => {
               resetCamera();
+              setPlantFilter("all");
               onResetAll();
             }}
           >
@@ -617,7 +924,7 @@ export default function AseanGeoMap({
         </div>
       </aside>
 
-      {/* Bottom-Left Floating Timeline Player + Color Scale Legend */}
+      {/* Bottom-Left Floating Timeline Player + Legend */}
       <div className="geo-bottom-bar">
         <div className="timeline-box">
           <button
