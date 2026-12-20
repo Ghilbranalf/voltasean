@@ -15,6 +15,7 @@ import AseanBarChart from "./AseanBarChart";
 import MixPieChart from "./MixPieChart";
 import AseanDataTable from "./AseanDataTable";
 import FooterBanner from "./FooterBanner";
+import RevealSection from "./RevealSection";
 
 export default function DashboardClient() {
   const [rows, setRows] = useState([]);
@@ -133,9 +134,29 @@ export default function DashboardClient() {
 
       <main id="konten-utama">
         {loading && (
-          <div className="container main-content">
-            <div id="state-loading" className="status-panel" role="status" aria-live="polite">
-              <p className="status-title">Memuat peta geospasial &amp; 273 titik pembangkit ASEAN...</p>
+          <div className="container main-content" id="state-loading" role="status" aria-live="polite">
+            <span className="sr-only">Memuat peta geospasial dan 273 titik pembangkit ASEAN</span>
+            <div className="skeleton-stage">
+              <div className="skeleton-map">
+                <div className="skeleton-bar sk-w-40" />
+                <div className="skeleton-pills">
+                  <span className="skeleton-pill" />
+                  <span className="skeleton-pill" />
+                  <span className="skeleton-pill" />
+                  <span className="skeleton-pill" />
+                </div>
+              </div>
+              <div className="skeleton-dock">
+                <div className="skeleton-bar sk-w-60" />
+                <div className="skeleton-metric" />
+                <div className="skeleton-bar sk-w-100" />
+                <div className="skeleton-grid">
+                  <div className="skeleton-box" />
+                  <div className="skeleton-box" />
+                </div>
+                <div className="skeleton-bar sk-w-100" />
+                <div className="skeleton-bar sk-w-80" />
+              </div>
             </div>
           </div>
         )}
@@ -143,7 +164,7 @@ export default function DashboardClient() {
         {!loading && errorMsg && (
           <div className="container main-content">
             <div id="state-error" className="status-panel status-error" role="alert">
-              <p className="status-title">Gagal memuat data</p>
+              <p className="status-title">Koneksi data terganggu</p>
               <p className="status-text">{errorMsg}</p>
               <button
                 type="button"
@@ -151,7 +172,7 @@ export default function DashboardClient() {
                 className="btn-primary"
                 onClick={loadDataset}
               >
-                Muat Ulang
+                Muat Ulang Data
               </button>
             </div>
           </div>
@@ -180,48 +201,56 @@ export default function DashboardClient() {
             />
 
             <div className="container charts-shell">
-              <TrendLineChart
-                rows={rows}
-                selectedCountry={selectedCountry}
-                selectedYear={selectedYear}
-                lineMode={lineMode}
-                compareAvg={compareAvg}
-                onChangeMode={setLineMode}
-                onToggleCompare={() => setCompareAvg((prev) => !prev)}
-                onSelectYear={(y) => {
-                  setIsPlaying(false);
-                  setSelectedYear(y);
-                }}
-              />
+              <RevealSection>
+                <TrendLineChart
+                  rows={rows}
+                  selectedCountry={selectedCountry}
+                  selectedYear={selectedYear}
+                  lineMode={lineMode}
+                  compareAvg={compareAvg}
+                  onChangeMode={setLineMode}
+                  onToggleCompare={() => setCompareAvg((prev) => !prev)}
+                  onSelectYear={(y) => {
+                    setIsPlaying(false);
+                    setSelectedYear(y);
+                  }}
+                />
+              </RevealSection>
 
               <div className="analytical-split">
-                <AseanBarChart
-                  rows={rows}
-                  selectedCountry={selectedCountry}
-                  selectedYear={selectedYear}
-                  barMetric={activeMetric}
-                  onChangeMetric={setActiveMetric}
-                  onSelectCountry={setSelectedCountry}
-                />
+                <RevealSection delay={60}>
+                  <AseanBarChart
+                    rows={rows}
+                    selectedCountry={selectedCountry}
+                    selectedYear={selectedYear}
+                    barMetric={activeMetric}
+                    onChangeMetric={setActiveMetric}
+                    onSelectCountry={setSelectedCountry}
+                  />
+                </RevealSection>
 
-                <MixPieChart
-                  rows={rows}
-                  selectedCountry={selectedCountry}
-                  selectedYear={selectedYear}
-                />
+                <RevealSection delay={140}>
+                  <MixPieChart
+                    rows={rows}
+                    selectedCountry={selectedCountry}
+                    selectedYear={selectedYear}
+                  />
+                </RevealSection>
               </div>
 
-              <AseanDataTable
-                rows={rows}
-                selectedCountry={selectedCountry}
-                selectedYear={selectedYear}
-                searchQuery={searchQuery}
-                sortKey={sortKey}
-                sortDir={sortDir}
-                onSearchChange={setSearchQuery}
-                onSortChange={handleSortChange}
-                onSelectCountry={setSelectedCountry}
-              />
+              <RevealSection delay={80}>
+                <AseanDataTable
+                  rows={rows}
+                  selectedCountry={selectedCountry}
+                  selectedYear={selectedYear}
+                  searchQuery={searchQuery}
+                  sortKey={sortKey}
+                  sortDir={sortDir}
+                  onSearchChange={setSearchQuery}
+                  onSortChange={handleSortChange}
+                  onSelectCountry={setSelectedCountry}
+                />
+              </RevealSection>
             </div>
           </div>
         )}

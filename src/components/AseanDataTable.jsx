@@ -72,16 +72,19 @@ export default function AseanDataTable({
             />
           </div>
 
-          <a href={CSV_URL} download="asean-energy-2015-2024.csv" className="btn-primary">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path
-                d="M8 2.5V10.5M8 10.5L4.75 7.25M8 10.5L11.25 7.25M2.5 13.5H13.5"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="square"
-              />
-            </svg>
+          <a href={CSV_URL} download="asean-energy-2015-2024.csv" className="btn-primary btn-island">
             <span>Unduh CSV</span>
+            <span className="btn-icon-well" aria-hidden="true">
+              <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
+                <path
+                  d="M7 2.25V9.25M7 9.25L4 6.25M7 9.25L10 6.25M2.5 11.75H11.5"
+                  stroke="currentColor"
+                  strokeWidth="1.65"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
           </a>
         </div>
       </div>
