@@ -117,6 +117,112 @@ export const CHOROPLETH_STOPS = [
   "#7EE0FF"
 ];
 
+// Real ASEAN Power Grid (APG) cross-border transmission corridors grounded in OWID surplus/deficit & APG links
+export const ASEAN_GRID_CORRIDORS = [
+  {
+    id: "lao-tha",
+    name: "Koridor APG: Laos ke Thailand",
+    tag: "Ekspor Hidro Utama",
+    from: "Laos",
+    to: "Thailand",
+    fromCoords: [102.6, 18.0],
+    toCoords: [100.8, 14.2],
+    curveOffset: -26,
+    weight: 3.2
+  },
+  {
+    id: "lao-vnm",
+    name: "Koridor APG: Laos ke Vietnam",
+    tag: "Interkoneksi Indochina",
+    from: "Laos",
+    to: "Vietnam",
+    fromCoords: [104.2, 18.2],
+    toCoords: [106.8, 17.5],
+    curveOffset: -22,
+    weight: 2.2
+  },
+  {
+    id: "lao-khm",
+    name: "Koridor APG: Laos ke Kamboja",
+    tag: "Suplai Lintas Batas",
+    from: "Laos",
+    to: "Cambodia",
+    fromCoords: [105.8, 15.1],
+    toCoords: [105.0, 12.2],
+    curveOffset: 18,
+    weight: 2.2
+  },
+  {
+    id: "tha-mys",
+    name: "Koridor LTMS-PIP: Thailand ke Malaysia",
+    tag: "Jalur Multilateral APG",
+    from: "Thailand",
+    to: "Malaysia",
+    fromCoords: [100.5, 9.2],
+    toCoords: [101.7, 3.3],
+    curveOffset: -22,
+    weight: 2.1
+  },
+  {
+    id: "mys-sgp",
+    name: "Koridor LTMS-PIP: Malaysia ke Singapura",
+    tag: "Interkoneksi Selat Johor",
+    from: "Malaysia",
+    to: "Singapore",
+    fromCoords: [102.3, 2.7],
+    toCoords: [103.82, 1.35],
+    curveOffset: 14,
+    weight: 2.1
+  },
+  {
+    id: "mys-idn",
+    name: "Koridor Borneo: Sarawak ke Kalimantan Barat",
+    tag: "Interkoneksi 275 kV",
+    from: "Malaysia",
+    to: "Indonesia",
+    fromCoords: [111.5, 1.8],
+    toCoords: [110.2, -0.3],
+    curveOffset: -18,
+    weight: 2.0
+  }
+];
+
+// Build a clean nearest-neighbor Minimum Spanning Tree (Prim's) linking top SUTET power hubs inside a country
+export function buildBackboneLinks(plants, maxNodes = 14) {
+  const hubs = plants.slice(0, maxNodes);
+  if (hubs.length < 2) return [];
+  const visited = new Set([0]);
+  const edges = [];
+
+  while (visited.size < hubs.length) {
+    let bestU = -1;
+    let bestV = -1;
+    let bestDist = Infinity;
+
+    for (const u of visited) {
+      for (let v = 0; v < hubs.length; v++) {
+        if (visited.has(v)) continue;
+        const dLon = hubs[u].lon - hubs[v].lon;
+        const dLat = hubs[u].lat - hubs[v].lat;
+        const d2 = dLon * dLon + dLat * dLat;
+        if (d2 < bestDist) {
+          bestDist = d2;
+          bestU = u;
+          bestV = v;
+        }
+      }
+    }
+
+    if (bestV === -1) break;
+    visited.add(bestV);
+    // Keep realistic regional/archipelago links (avoid giant 2500km empty ocean spans)
+    if (Math.sqrt(bestDist) <= 9.5) {
+      edges.push({ from: hubs[bestU], to: hubs[bestV] });
+    }
+  }
+  return edges;
+}
+
 export function countryLabel(code) {
   return COUNTRY_LABELS[code] || code;
 }

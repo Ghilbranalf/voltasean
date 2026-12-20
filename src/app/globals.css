@@ -562,6 +562,61 @@ body {
   stroke-width: 3px;
 }
 
+/* ASEAN Power Grid (APG) Cross-Border Corridors & Domestic SUTET Backbone */
+@keyframes gridFlow {
+  from {
+    stroke-dashoffset: 30;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.apg-corridor {
+  cursor: pointer;
+}
+
+.apg-hit {
+  fill: none;
+  stroke: transparent;
+}
+
+.apg-base-line {
+  fill: none;
+  stroke: rgba(92, 210, 255, 0.28);
+  stroke-linecap: round;
+  transition: stroke 160ms ease;
+}
+
+.apg-flow-line {
+  fill: none;
+  stroke: #7ee0ff;
+  stroke-linecap: round;
+  animation: gridFlow 1.6s linear infinite;
+}
+
+.apg-corridor.is-related .apg-base-line,
+.apg-corridor:hover .apg-base-line,
+.apg-corridor.is-active .apg-base-line {
+  stroke: rgba(139, 224, 255, 0.55);
+}
+
+.apg-corridor:hover .apg-flow-line,
+.apg-corridor.is-active .apg-flow-line {
+  stroke: #ffffff;
+}
+
+.backbone-base {
+  stroke: rgba(92, 210, 255, 0.3);
+  stroke-linecap: round;
+}
+
+.backbone-flow {
+  stroke: #5cd2ff;
+  stroke-linecap: round;
+  animation: gridFlow 1.9s linear infinite;
+}
+
 /* Power Plant Transmission Tower Pins */
 .tower-crosshair line {
   stroke: rgba(92, 210, 255, 0.42);
@@ -1582,6 +1637,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   * {
+    animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
   }

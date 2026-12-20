@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { geoMercator, geoPath, geoGraticule } from "d3-geo";
 import {
+  ASEAN_GRID_CORRIDORS,
   CHOROPLETH_STOPS,
   COUNTRY_ANCHORS,
   METRIC_CONFIG,
   QUICK_COUNTRIES,
+  buildBackboneLinks,
   countryLabel,
   formatCoord,
   formatNum,
@@ -44,9 +46,11 @@ export default function AseanGeoMap({
   const [hoveredCountry, setHoveredCountry] = useState(null);
   const [showBubbles, setShowBubbles] = useState(false);
   const [showTowers, setShowTowers] = useState(true);
+  const [showGrid, setShowGrid] = useState(true);
   const [showTowerLabels, setShowTowerLabels] = useState(true);
   const [plantFilter, setPlantFilter] = useState("all");
   const [selectedPlant, setSelectedPlant] = useState(null);
+  const [activeCorridor, setActiveCorridor] = useState(null);
   const [cursorCoords, setCursorCoords] = useState({ lat: -2.4, lon: 113.9 });
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -150,6 +154,61 @@ export default function AseanGeoMap({
     });
     return [...grouped.values()].flat();
   }, [showTowers, focusedView, countryPlants, plants, plantFilter, selectedCountry]);
+
+  // Projected curved ASEAN Power Grid cross-border corridor paths
+  const gridArcs = useMemo(() => {
+    if (!projection || !showGrid) return [];
+    return ASEAN_GRID_CORRIDORS.map((c) => {
+      const p1 = projection(c.fromCoords);
+      const p2 = projection(c.toCoords);
+      if (!p1 || !p2) return null;
+      const mx = (p1[0] + p2[0]) / 2;
+      const my = (p1[1] + p2[1]) / 2;
+      const dx = p2[0] - p1[0];
+      const dy = p2[1] - p1[1];
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len;
+      const ny = dx / len;
+      const cx = mx + nx * c.curveOffset;
+      const cy = my + ny * c.curveOffset;
+
+      const fromRow = yearMap.get(c.from);
+      const toRow = yearMap.get(c.to);
+      const fromNet = fromRow
+        ? Number((safeVal(fromRow.electricity_generation) - safeVal(fromRow.electricity_demand)).toFixed(2))
+        : 0;
+      const toNet = toRow
+        ? Number((safeVal(toRow.electricity_generation) - safeVal(toRow.electricity_demand)).toFixed(2))
+        : 0;
+
+      return {
+        ...c,
+        d: `M ${p1[0].toFixed(1)} ${p1[1].toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`,
+        fromNet,
+        toNet
+      };
+    }).filter(Boolean);
+  }, [projection, showGrid, yearMap]);
+
+  // Intra-country high-voltage SUTET backbone connecting real top power hubs when zoomed in
+  const domesticBackbone = useMemo(() => {
+    if (!projection || !showGrid || !focusedView) return [];
+    const links = buildBackboneLinks(countryPlants, 16);
+    return links
+      .map((edge, idx) => {
+        const p1 = projection([edge.from.lon, edge.from.lat]);
+        const p2 = projection([edge.to.lon, edge.to.lat]);
+        if (!p1 || !p2) return null;
+        return {
+          id: `${selectedCountry}-bb-${idx}`,
+          x1: p1[0],
+          y1: p1[1],
+          x2: p2[0],
+          y2: p2[1]
+        };
+      })
+      .filter(Boolean);
+  }, [projection, showGrid, focusedView, countryPlants, selectedCountry]);
 
   // Convert screen clientX/clientY to SVG viewBox coords
   const screenToSvg = useCallback((clientX, clientY) => {
@@ -264,12 +323,14 @@ export default function AseanGeoMap({
     setCamera({ x: 0, y: 0, k: 1 });
     setFocusedView(false);
     setSelectedPlant(null);
+    setActiveCorridor(null);
   }, []);
 
   const handleCountryClick = useCallback(
     (code) => {
       onSelectCountry(code);
       setSelectedPlant(null);
+      setActiveCorridor(null);
       zoomToCountry(code);
     },
     [onSelectCountry, zoomToCountry]
@@ -375,6 +436,7 @@ export default function AseanGeoMap({
     const onKey = (e) => {
       if (e.key === "Escape") {
         if (selectedPlant) setSelectedPlant(null);
+        else if (activeCorridor) setActiveCorridor(null);
         else if (isFullscreen && !document.fullscreenElement) setIsFullscreen(false);
       }
     };
@@ -384,7 +446,7 @@ export default function AseanGeoMap({
       document.removeEventListener("fullscreenchange", onFsChange);
       document.removeEventListener("keydown", onKey);
     };
-  }, [isFullscreen, selectedPlant]);
+  }, [isFullscreen, selectedPlant, activeCorridor]);
 
   // Adaptive Lat/Lon degree tick labels matching current zoom step
   const { lonLabels, latLabels } = useMemo(() => {
@@ -503,6 +565,16 @@ export default function AseanGeoMap({
                 {cfg.shortLabel}
               </button>
             ))}
+
+            <button
+              type="button"
+              id="btn-toggle-grid"
+              className={`layer-pill layer-pill-toggle${showGrid ? " is-active" : ""}`}
+              aria-pressed={showGrid}
+              onClick={() => setShowGrid((prev) => !prev)}
+            >
+              Jaringan Grid
+            </button>
 
             <button
               type="button"
@@ -682,6 +754,83 @@ export default function AseanGeoMap({
                   );
                 })}
 
+              {/* Cross-Border ASEAN Power Grid (APG) Animated Transmission Corridors */}
+              {showGrid && (
+                <g className="apg-grid-layer">
+                  {gridArcs.map((arc) => {
+                    const isActiveArc = activeCorridor?.id === arc.id;
+                    const involvesSelected =
+                      arc.from === selectedCountry || arc.to === selectedCountry;
+                    return (
+                      <g
+                        key={arc.id}
+                        className={`apg-corridor${isActiveArc ? " is-active" : ""}${involvesSelected ? " is-related" : ""}`}
+                        tabIndex={0}
+                        role="button"
+                        aria-label={`${arc.name}: ${arc.tag}`}
+                        onMouseEnter={() => setActiveCorridor(arc)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedPlant(null);
+                          setActiveCorridor(arc);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setSelectedPlant(null);
+                            setActiveCorridor(arc);
+                          }
+                        }}
+                      >
+                        <path
+                          d={arc.d}
+                          className="apg-hit"
+                          style={{ strokeWidth: 14 * strokeInv }}
+                        />
+                        <path
+                          d={arc.d}
+                          className="apg-base-line"
+                          style={{ strokeWidth: (isActiveArc ? arc.weight + 1 : arc.weight) * strokeInv }}
+                        />
+                        <path
+                          d={arc.d}
+                          className="apg-flow-line"
+                          style={{
+                            strokeWidth: (isActiveArc ? 2.8 : 2.0) * strokeInv,
+                            strokeDasharray: `${6 * strokeInv} ${9 * strokeInv}`
+                          }}
+                        />
+                      </g>
+                    );
+                  })}
+
+                  {/* Domestic High-Voltage SUTET Backbone between top hubs when zoomed into 1 country */}
+                  {domesticBackbone.map((seg) => (
+                    <g key={seg.id} className="domestic-backbone" pointerEvents="none">
+                      <line
+                        x1={seg.x1}
+                        y1={seg.y1}
+                        x2={seg.x2}
+                        y2={seg.y2}
+                        className="backbone-base"
+                        style={{ strokeWidth: 2.0 * strokeInv }}
+                      />
+                      <line
+                        x1={seg.x1}
+                        y1={seg.y1}
+                        x2={seg.x2}
+                        y2={seg.y2}
+                        className="backbone-flow"
+                        style={{
+                          strokeWidth: 1.5 * strokeInv,
+                          strokeDasharray: `${5 * strokeInv} ${7 * strokeInv}`
+                        }}
+                      />
+                    </g>
+                  ))}
+                </g>
+              )}
+
               {/* Crosshair Lines for Selected Power Tower */}
               {selectedPlantPt && (
                 <g className="tower-crosshair" pointerEvents="none">
@@ -844,7 +993,7 @@ export default function AseanGeoMap({
           </svg>
         )}
 
-        {/* Active Power Plant Inspector Floating Card */}
+        {/* Active Power Plant OR Grid Corridor Inspector Floating Card */}
         {selectedPlant ? (
           <div className="plant-inspector" id="plant-inspector" aria-live="polite">
             <div className="plant-inspector-head">
@@ -881,6 +1030,36 @@ export default function AseanGeoMap({
               >
                 Zoom Dekat ({Math.max(camera.k, 7.5).toFixed(0)}x)
               </button>
+            </div>
+          </div>
+        ) : activeCorridor ? (
+          <div className="plant-inspector" id="corridor-inspector" aria-live="polite">
+            <div className="plant-inspector-head">
+              <div>
+                <span className="plant-type-tag is-clean">{activeCorridor.tag}</span>
+                <strong className="plant-name">{activeCorridor.name}</strong>
+              </div>
+              <button
+                type="button"
+                className="plant-close-btn"
+                aria-label="Tutup info koridor grid"
+                onClick={() => setActiveCorridor(null)}
+              >
+                x
+              </button>
+            </div>
+            <div className="plant-inspector-meta mono">
+              <span>
+                {countryLabel(activeCorridor.from)}: {activeCorridor.fromNet >= 0 ? "+" : ""}
+                {formatNum(activeCorridor.fromNet, 1)} TWh
+              </span>
+              <span>
+                {countryLabel(activeCorridor.to)}: {activeCorridor.toNet >= 0 ? "+" : ""}
+                {formatNum(activeCorridor.toNet, 1)} TWh
+              </span>
+            </div>
+            <div className="plant-inspector-coords mono">
+              Neraca Produksi vs. Permintaan ({selectedYear})
             </div>
           </div>
         ) : (
@@ -943,9 +1122,11 @@ export default function AseanGeoMap({
             </strong>
           </div>
           <div className="mini-kpi">
-            <span className="mini-kpi-label">Emisi GRK</span>
-            <strong>
-              {activeData ? `${formatNum(activeData.greenhouse_gas_emissions, 1)} Mt` : "-"}
+            <span className="mini-kpi-label">Neraca Grid</span>
+            <strong className="text-clean">
+              {activeData
+                ? `${activeData.electricity_generation - activeData.electricity_demand >= 0 ? "+" : ""}${formatNum(activeData.electricity_generation - activeData.electricity_demand, 1)} TWh`
+                : "-"}
             </strong>
           </div>
         </div>
